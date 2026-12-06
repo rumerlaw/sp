@@ -272,6 +272,7 @@
     return false;
   }
   function addResult(r,typedOnPurpose){
+    if(r.name&&/^gr[ae]y\s+ghost\b/i.test(String(r.name).trim()))r=Object.assign({},r,{name:'Lactea '+String(r.name).trim()});
     var orig=r.name,sn=splitName(r.name);
     r=Object.assign({},r,{name:sn.name,genus:r.genus||sn.sci||guessGenus(sn.name)||null});
     var it=find(orig)||find(r.name);

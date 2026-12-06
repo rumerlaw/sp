@@ -156,14 +156,16 @@
         await commit(function(){rawList.forEach(function(x){x.name=sizeFirst(x.name)})});
       }else localStorage.setItem(k3,'1');
     }catch(e){}
-    /* one time: fill in the genus for plants that have none, when the name tells it (Golden Barrel -> Echinocactus, Sansevieria Moonshine -> Sansevieria) */
+    /* fill in the genus for plants that have none, whenever the name tells it (Golden Barrel -> Echinocactus,
+       Sansevieria Moonshine -> Sansevieria, Grey Ghost -> Euphorbia Lactea Grey Ghost). Ones it cannot tell stay empty. */
     try{
-      var k4='sp-genus-1:'+(F.path||F.name||F.dbxPath||'');
-      var gFor=function(x){if(String(x.genus||'').trim()||catKey(x.category||'Plants')!=='plant')return '';var nm0=String(x.name||'').trim();var g0='';try{g0=guessGenus(nm0)||''}catch(e){}if(!g0){var w0=nm0.split(/\s+/)[0].toLowerCase(),wh=[w0,w0.replace(/s$/,''),w0.replace(/es$/,'')].filter(function(x){return GENSET[x]})[0];if(wh)g0=capG(wh)}return g0};
-      if(canWrite&&!localStorage.getItem(k4)&&rawList.some(function(x){return !!gFor(x)})){
-        localStorage.setItem(k4,'1');
-        await commit(function(){rawList.forEach(function(x){var g1=gFor(x);if(g1)x.genus=g1})});
-      }else localStorage.setItem(k4,'1');
+      var gFor=function(x){if(String(x.genus||'').trim()||catKey(x.category||'Plants')!=='plant')return null;var nm0=String(x.name||'').trim();
+        if(/^gr[ae]y\s+ghost\b/i.test(nm0))return plantName(nm0,'','Plants');
+        var g0='';try{g0=guessGenus(nm0)||''}catch(e){}if(!g0){var w0=nm0.split(/\s+/)[0].toLowerCase(),wh=[w0,w0.replace(/s$/,''),w0.replace(/es$/,'')].filter(function(x){return GENSET[x]})[0];if(wh)g0=capG(wh)}
+        return g0?{name:nm0,genus:g0}:null};
+      if(canWrite&&rawList.some(function(x){return !!gFor(x)})){
+        await commit(function(){rawList.forEach(function(x){var f1=gFor(x);if(f1){x.genus=f1.genus;x.name=f1.name}})});
+      }
     }catch(e){}
     /* one time: every product goes in Plants (made-up categories like "Celerys" or "Changes" are fixed) */
     try{
