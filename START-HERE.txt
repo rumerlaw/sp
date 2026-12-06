@@ -1,46 +1,35 @@
-SP INVENTORY - Excel-backed version
-===================================
+SP INVENTORY
+============
+Plant stock list. The data lives in ONE Excel file in Dropbox; the app opens it, changes it,
+saves it and makes a backup (Backups/<month>/ next to the file) each time.
 
-What it is
-  The stock list lives in ONE Excel file (SP Inventory.xlsx) in your shared cloud folder
-  (OneDrive, Google Drive, Dropbox or SharePoint, synced to the computer).
-  Every time the app changes something it opens that file, updates it, saves it and lets go of it.
-  Everyone who uses the app picks the same file.
+  Phone:     https://rumerlaw.github.io/sp/        (Safari or Chrome, then "Add to Home Screen")
+  Computer:  https://github.com/rumerlaw/sp/releases/tag/latest
+             Mac with Apple chip: the -arm64.dmg   Older Intel Mac: the other .dmg   Windows: the .exe
 
-THREE WAYS TO RUN IT (same app, same spreadsheet)
+Typing (the cheat sheet in the app has more):
+  golden barrel 2 5 20        name, how many, paid each, sell price each
+  sold 2 golden barrel        or  -2 golden        sold at a different price:  -2 golden 15
+  set tephrocactus to 12      changes the sell price
+  pk means pachypodium        your own shortcut
 
-A) Try it right now, nothing to install
-   Open index.html in Chrome or Edge on a computer.
-   Click "Make a new spreadsheet", save it inside your shared cloud folder.
-   Other people: "Open the shared spreadsheet", pick the same file.
-   (If double-clicking the file does not let you pick a spreadsheet, use B.)
+HOW THE CODE IS ORGANISED
+  src/page-desktop.html   the computer page around the code
+  src/page-phone.html     the phone page around the code
+  src/styles.css          the look
+  src/app/NN-*.js         the app itself, in order:
+                          00 setup, 01 plant knowledge (genera, species, nicknames),
+                          02 name and genus, 03 shortcuts, 04 categories and finding a plant,
+                          05 rendering, 06 understanding what was typed or said, 07-09 saving
+                          and the Excel file, 10 password-protected files, 11 undo, 12 download,
+                          13 buttons and events, 14 type / speak, 15 light / dark, 16 start,
+                          17 the phone version's Dropbox connection
+  src/vendor/             the zip library used to read and write .xlsx (unchanged copy)
+  src/phone/config.js     the Dropbox app key (public) and sign-in address
+  tools/build.py          puts it together into index.html (computer) and docs/index.html (phone)
+  main.js, preload.js     the computer app's shell (locked down: no internet except fonts,
+                          only files you picked, no outside links except this project and Dropbox)
+  docs/                   the phone version (GitHub Pages) and its offline helper (sw.js)
 
-B) As a web app you can install (needs the GitHub steps below)
-   Put these files on GitHub Pages. Open the link in Chrome or Edge on each computer.
-   Click the install icon in the address bar. It then opens in its own window like an app and
-   works with no internet.
-
-C) As a real downloadable program (.exe for Windows, .dmg for Mac, AppImage for Linux)
-   GitHub builds these for you:
-   1. Make a free account at github.com and create a new repository (Public).
-   2. Upload everything from this folder to it, INCLUDING the hidden ".github" folder.
-      If dragging does not upload ".github", tap Add file > Create new file, type
-      .github/workflows/build.yml as the name, and paste in the contents of that file.
-   3. Open the repository's Actions tab. The "Build desktop apps" job starts by itself
-      (or tap Run workflow). It takes about 5 to 10 minutes.
-   4. Open the finished run, scroll to Artifacts, and download the one for your computer.
-      Windows: the .exe. Mac: the .dmg. Send these files to the other people.
-   Windows may warn "unknown publisher" and Mac may need right-click > Open, because the
-   program is not code-signed.
-
-Rules for sharing the spreadsheet
-  - Close the spreadsheet in Excel while people use the app. Excel locks the file and the
-    app will say it cannot save.
-  - You can still edit it in Excel when nobody is using the app. Keep the column headings
-    as they are. Do not edit the grey ID column (it is hidden).
-  - The app rewrites the file each time. Colours and widths you add yourself will be reset,
-    and extra sheets or columns you add will be dropped. The Summary sheet is rebuilt.
-  - Two people saving within the same second is handled (each change is applied on top of the
-    file's current numbers). But if your cloud service has not synced yet, it may create a
-    "conflicted copy" file. If you see one, use the biggest, newest one.
-  - Phones and tablets cannot save into a spreadsheet file this way.
+To change the app: edit files in src/, run  python3 tools/build.py , then commit.
+Every build checks that index.html and docs/index.html match src/ exactly.

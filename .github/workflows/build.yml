@@ -22,8 +22,18 @@ jobs:
         run: |
           gh release view latest >/dev/null 2>&1 || gh release create latest --target "${{ github.sha }}" --title "SP Inventory downloads" --notes "Newest version of SP Inventory."
 
+  # The app pages must be exactly what the source files in src/ build (nothing edited by hand or slipped in).
+  sources:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: The app pages match src/
+        run: python3 tools/build.py --check
+
   build:
-    needs: prepare
+    needs: [prepare, sources]
     strategy:
       fail-fast: false
       matrix:

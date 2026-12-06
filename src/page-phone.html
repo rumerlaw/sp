@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' {{SCRIPT_HASHES}}; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#050806">
+<title>SP Inventory</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SP Inventory">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Figtree:wght@400;500;600&display=swap">
+<script>{{PHONE_CONFIG}}</script>
+<script>{{JSZIP}}</script>
+<style>{{STYLES}}</style>
+</head>
+<body>
+<div id="convert" class="wrap" hidden>
+  <header class="top"><div><h1>SP Inventory</h1><p class="sub">This spreadsheet was not made by SP Inventory.</p></div></header>
+  <section class="addbox" style="padding:14px">
+    <p style="font-size:15px"><strong id="cv-name"></strong> has its own layout. I have not changed it.</p>
+    <p class="fine" id="cv-found" style="margin-top:8px"></p>
+    <ul class="fine" id="cv-list" style="margin:6px 0 0 18px;display:flex;flex-direction:column;gap:2px"></ul>
+    <p class="fine" style="margin-top:10px">To use it as the shared list, SP Inventory rewrites it in its own layout (Cacti, Pots and Summary sheets). Anything else in the file, like other sheets, notes or colours, is not kept.</p>
+    <div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="btn primary" type="button" id="cv-go">Convert it</button><button class="btn" type="button" id="cv-cancel">Leave it alone</button></div>
+    <p class="fine" id="cv-msg" style="margin-top:8px"></p>
+  </section>
+</div>
+<div id="unlock" class="wrap" hidden>
+  <header class="top"><div><h1>SP Inventory</h1><p class="sub">This spreadsheet has a password from an earlier version.</p></div></header>
+  <section class="addbox" style="padding:14px">
+    <p class="fine" style="margin-bottom:10px">Enter it once. After your next change it is saved without a password.</p>
+    <label class="f wide">Password<input id="u-pw" type="password" autocomplete="current-password"></label>
+    <div class="row" style="margin-top:10px"><button class="btn primary" type="button" id="u-go">Unlock</button></div>
+    <p class="fine" id="u-msg" style="margin-top:8px"></p>
+  </section>
+</div>
+<div id="setup" class="wrap" hidden>
+  <header class="top"><div><h1>SP Inventory</h1><p class="sub">Choose the spreadsheet this list lives in.</p></div></header>
+  <section class="addbox" style="padding:14px">
+    <p style="font-size:15px" id="setup-intro">Pick the Excel file in your shared cloud folder (OneDrive, Google Drive, Dropbox or SharePoint, synced to this computer). Everyone who uses the app picks the same file.</p>
+    <p class="fine" id="setup-first" style="margin-top:8px">First time ever? Tap “Make a new spreadsheet” and save it inside the shared cloud folder. Then everyone else taps “Open the shared spreadsheet” and picks it.</p>
+    <div class="row" style="margin-top:14px;flex-wrap:wrap"><button class="btn primary" type="button" id="f-open">Open the shared spreadsheet</button><button class="btn" type="button" id="f-new">Make a new spreadsheet</button><button class="btn" type="button" id="f-reconnect" hidden>Reconnect</button></div>
+    <div class="row" style="margin-top:6px;flex-wrap:wrap"><button class="btn primary" type="button" id="dbx-connect" hidden>Connect Dropbox</button><button class="btn small" type="button" id="dbx-out" hidden>Disconnect Dropbox</button></div>
+    <div id="dbxpick" hidden style="margin-top:12px"></div>
+    <p class="fine" id="setup-msg" style="margin-top:10px"></p>
+  </section>
+</div>
+<div id="app" hidden>
+<div class="wrap">
+  <header class="top">
+    <div class="tleft" id="tleft"><button class="btn small" id="sharebtn" type="button" hidden><span id="fname"></span><span id="localwarn" hidden style="color:var(--bloom);font-weight:700"> · not in Dropbox</span></button></div>
+    <div class="tmid">
+      <h1>SP Inventory</h1>
+      <p class="sub" id="sub">Loading your plants…</p>
+    </div>
+    <div class="tright"><button class="btn small" id="theme" type="button" aria-label="Switch between light and dark mode">Light mode</button></div>
+  </header>
+
+  <div class="syncbar" id="sync" hidden></div>
+  <section class="addbox" id="sharebox" hidden style="padding:12px;margin-bottom:12px">
+    <p><strong>Shared spreadsheet</strong></p>
+    <p class="fine">This list lives in the Excel file <strong id="s-file"></strong>. Every change opens it, updates it, saves it and closes it again. Other people using the app see your changes within a few seconds (once your cloud folder has synced the file).</p>
+    <p class="fine" id="s-where" style="word-break:break-all"></p>
+    <p class="msg err" id="s-warn" hidden>This spreadsheet is only on this computer. It is not in your Dropbox folder, so other people and Dropbox do not see these changes. Click “Use a different file” and pick the spreadsheet inside your Dropbox folder.</p>
+    <p class="fine" id="s-saved"></p>
+    <p class="fine" style="margin-top:8px">The first time something changes each time you open the app, a copy of the spreadsheet is saved in the <strong>Backups</strong> folder next to it, inside a folder for the month (for example Backups › 2026-10 October › Oct 13 5-31 PM backup.xlsx).</p>
+    <p class="fine" id="s-backup" style="margin-top:6px"></p>
+    <div class="row" style="margin-top:12px"><button class="btn primary" type="button" id="s-refresh">Reload now</button><button class="btn" type="button" id="s-showbk" hidden>Show backups</button><button class="btn" type="button" id="s-switch">Use a different file</button></div>
+  </section>
+  <div class="cats" id="cats" role="group" aria-label="Show a category"></div>
+  <div class="summary" id="summary"></div>
+  <div id="sold"></div>
+  <div id="allt"></div>
+
+  <div class="prompts" id="prompts" aria-live="polite"></div>
+
+  <section class="entry" aria-labelledby="eh">
+    <div class="entryhead">
+      <h2 id="eh">Add or update stock</h2>
+      <div class="seg" role="group" aria-label="How you are entering it">
+        <button class="btn small" type="button" data-mode="type" aria-pressed="true">Type</button>
+        <button class="btn small" type="button" data-mode="speak" aria-pressed="false">Speak</button>
+      </div>
+    </div>
+    <textarea id="say" aria-describedby="sayhelp"></textarea>
+    <div class="fine" id="sayhelp"></div>
+    <div class="chips" id="chips"></div>
+    <div class="row"><button class="btn primary" id="go" type="button">Save</button><button class="btn" id="clear" type="button">Clear</button><span class="undos"><button class="btn" id="undo" type="button" disabled title="Undo the last change"><span aria-hidden="true">↶</span> Undo</button><button class="btn" id="redo" type="button" disabled title="Redo what you just undid">Redo <span aria-hidden="true">↷</span></button></span></div>
+    <div id="confirm"></div>
+    <div class="msg" id="msg" role="status"></div>
+  </section>
+
+  <section aria-labelledby="ph">
+    <h2 id="ph" style="margin-bottom:10px">Your stock</h2>
+
+    <details class="addbox" id="addbox">
+      <summary>Add a product</summary>
+      <form class="addgrid" id="addform" autocomplete="off">
+        <label class="f wide">Name<input id="a-name" type="text" placeholder="Golden Barrel, 6 inch pot, candle…"></label>
+        <label class="f">Category<input id="a-cat" type="text" placeholder="Filled in for you" list="catlist" autocomplete="off"><datalist id="catlist"></datalist></label>
+        <label class="f">Genus / type<input id="a-genus" type="text" placeholder="Filled in for plants"></label>
+        <input id="a-vendor" type="hidden" value=""><datalist id="vendlist"></datalist>
+        <label class="f">Cost each ($)<input id="a-cost" type="number" min="0" step="any" placeholder="6.00"></label>
+        <label class="f">Sell price ($)<input id="a-price" type="number" min="0" step="any" placeholder="15.00"></label>
+        <label class="f">How many<input id="a-qty" type="number" min="0" step="1" placeholder="20"></label>
+        <input id="a-ra" type="hidden" value="1">
+        <div class="row wide"><button class="btn primary" type="submit">Add it</button></div>
+      </form>
+    </details>
+
+    <div class="tools">
+      <input id="q" type="search" placeholder="Search" aria-label="Search products">
+      <select id="sort" aria-label="Order the plants">
+        <option value="plants">Plants first</option>
+        <option value="products">Products first</option>
+        <option value="name">Name A–Z</option>
+        <option value="category">Category A–Z</option>
+        <option value="genus">Genus A–Z</option>
+        <option value="low">Fewest in stock first</option>
+        <option value="most">Most in stock first</option>
+      </select>
+      <div class="seg" role="group" aria-label="How to show the plants">
+        <button class="btn small" type="button" data-view="cards" aria-pressed="true">Cards</button>
+        <button class="btn small" type="button" data-view="sheet" aria-pressed="false">Spreadsheet</button>
+      </div>
+      <button class="btn small" id="dl" type="button" hidden>Download spreadsheet</button>
+      <button class="btn small" id="showall" type="button" hidden>Show hidden numbers</button>
+    </div>
+    <p class="fine" id="count" style="margin-bottom:10px"></p>
+    <div class="list" id="list"></div>
+  </section>
+</div>
+</div>
+<script>{{APP}}</script>
+
+<script>{{OFFLINE}}</script>
+</body>
+</html>
