@@ -35,7 +35,8 @@
     }
     if(g&&!/\s/.test(g)){var gf=genusOfWord(g);if(gf)g=gf}
     var bare=n.toLowerCase().replace(/\d+(?:\.\d+)?\s*(?:inch(?:es)?|in\b|cm\b|"|”)?/g,' ').replace(/[^a-z ]/g,'').trim(),gl=g.toLowerCase();
-    if(g&&!/\s/.test(g)&&(bare===gl||bare===gl+'s'||bare===gl+'es')){g='';if(desc.length){n=desc.join(' ')+' '+n;desc=[]}}
+    /* the name is just the genus ("Large Opuntias"): keep the genus filled in */
+    if(g&&!/\s/.test(g)&&(bare===gl||bare===gl+'s'||bare===gl+'es')){if(desc.length){n=desc.join(' ')+' '+n;desc=[]}}
     /* sizes go first ("Large Obesum"), other words last ("Downsi Variegated") */
     var sz=desc.filter(function(d){return SIZE_W.test(d)}),ot=desc.filter(function(d){return !SIZE_W.test(d)});
     if(sz.length)n=sz.join(' ')+' '+n;

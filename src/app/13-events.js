@@ -55,7 +55,7 @@
     var nw=String(line).match(/^\s*(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s+(.*\d.*)$/i);
     if(nw)return listLine(({one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12})[nw[1].toLowerCase()]+' '+nw[2]);
     var nf=expandShort(String(line)).replace(/[\u2018\u2019]/g,"'").replace(/[\u201C\u201D\u2033]/g,'"').match(/^\s*((?:\d+(?:\.\d+)?\s*(?:"|in\.?|inch(?:es)?|cm|gal(?:lons?)?)\s*)?[a-z][^\n]*?[a-z'".)])\s+(\d+)(?:\s+\$?(\d+(?:\.\d+)?))?(?:\s+\$?(\d+(?:\.\d+)?))?\s*$/i);
-    if(nf&&!/^(?:sold|sell|sale|bought|buy|got|add|added|adding|set|change|update|make|delete|remove|lost|price|undo|redo|show|search|find|how|what|received|have)\b/i.test(nf[1])&&!/\b(?:at|for|each|cost|costs|paid|price|priced|stock|sell|sells|selling|to|means|remind|reorder|of them)\b/i.test(nf[1])&&!/\s[x\u00D7]\s*$/i.test(nf[1])){
+    if(nf&&!/^(?:sold|sell|sale|bought|buy|got|add|added|adding|set|change|update|make|delete|remove|lost|price|undo|redo|show|search|find|how|what|received|have)\b/i.test(nf[1])&&!/\b(?:at|for|each|cost|costs|paid|price|priced|stock|sell|sells|selling|to|means|remind|reorder|of them|is|are|was|genus)\b/i.test(nf[1])&&!/\s[x\u00D7]\s*$/i.test(nf[1])){
       if(nf[3])return listLine(nf[2]+' '+nf[1]+' '+nf[3]+(nf[4]?' '+nf[4]:''));
       return ['bought '+nf[2]+' '+nf[1]];
     }
@@ -133,7 +133,7 @@
       showReorder(ra.item,ra.how,rn);
       return;
     }
-    var no=nameOnly(t);
+    var no=/\bgenus\b|\s(?:is|are)\s+(?:an?\s+)?[a-z-]+\s*$/i.test(t)?null:nameOnly(t);
     if(no&&db&&canWrite){
       var known=find(splitName(no.name).name);
       say('');pending={kind:'quickadd',name:no.name,sci:no.sci};

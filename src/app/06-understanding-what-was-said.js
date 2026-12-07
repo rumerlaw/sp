@@ -154,6 +154,16 @@
   }
   var BUNDLE=/[,;.]?\s*(?:and\s+)?(?:(?:it|they)\s*(?:'?re|'?s|are|is)?\s+)?(?:sold|sell|selling|included|go|goes|come|comes|given|give)\s+(?:together\s+)?(?:with|in|along with)\s+(?:the\s+|my\s+|each\s+|every\s+)?(?:plants?|cacti|cactus(?:es)?)\b/i;
   async function interpret(text,spoken){
+    /* teach a genus: "black mamba genus sansevieria", "set black mamba genus to sansevieria", "black mamba is a sansevieria".
+       Every line with that plant (any size) gets it, and plants typed later with that name pick it up from the list. */
+    var gm=String(text).trim().match(/^(?:set\s+|change\s+)?(?:the\s+)?(.+?)(?:'s)?\s+(?:genus\s+(?:to\s+|is\s+|as\s+|=\s*)?|is\s+(?:an?\s+)?)([a-z][a-z-]{2,})\s*$/i);
+    if(gm&&(/\bgenus\b/i.test(text)||GENSET[gm[2].toLowerCase()])){
+      var gName=gm[1].trim(),gG=capG(gm[2]);if(GENSET[gm[2].toLowerCase()])gG=capG(gm[2].toLowerCase());
+      var coreOf=function(x){return String(x||'').toLowerCase().replace(/[’'`]/g,'').replace(/[^a-z0-9 ]+/g,' ').trim().split(/\s+/).filter(function(w){return w&&!SIZE_OR_LOOK.test(w)}).join(' ')};
+      var want=coreOf(expandShort(gName)),hits=allItems.filter(function(i){return coreOf(i.name)===want||plMatch(i.name,gName)||plMatch(fullName(i),gName)});
+      if(!hits.length){var f1=find(expandShort(gName));if(f1)hits=[f1]}
+      if(!hits.length)return {error:'I could not find a plant called “'+gName+'”.'};
+      return {kind:'genusAll',items:hits,genus:gG,text:'Set the genus of '+hits.map(function(i){return i.name}).join(', ')+' to '+gG+'.'}}
     text=expandShort(normNums(text)).replace(/[,.;]?\s*\bfor\s+(?:the\s+|my\s+)?pots?\s*[.!]?\s*$/i,'');
     var r=await interpret0(text,spoken);
     return r;

@@ -103,6 +103,9 @@
         say('Saved. '+p.summary+'.'+potNotes+(lowAfter?' See the reorder question above.':''));
         if(lowAfter){var lw=p.touched.filter(function(x){return p.run[x.id]<=x.reorderAt&&!(x.onOrder>0)})[0];if(lw){popupId=lw.id;render()}}
       }
+    }else if(p.kind==='genusAll'){
+      var okG=true;for(var gi=0;gi<p.items.length;gi++){var gid=p.items[gi].id;if(!(await guard(function(){return ref(gid).update({genus:p.genus})}))){okG=false;break}}
+      if(okG)say('Saved. '+p.items.map(function(i){return i.name}).join(', ')+' now '+(p.items.length===1?'has':'have')+' the genus '+p.genus+'.');
     }else if(p.kind==='set'){
       var sp={};sp[p.field]=p.value;if(p.field==='qty'||p.field==='reorderAt')sp.snoozedQty=null;
       if(await guard(function(){return ref(p.item.id).update(sp)}))say('Saved. '+fullName(p.item)+' '+LABEL[p.field]+' is now '+showVal(p.field,p.value)+'.');
