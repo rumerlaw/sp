@@ -11,7 +11,8 @@
   }
   async function dbxTokenCall(body){
     var r;try{r=await fetch('https://api.dropboxapi.com/oauth2/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(body).toString()})}catch(ne){var oe=new Error('No signal.');oe.code='offline';throw oe}
-    if(!r.ok)throw new Error('Dropbox sign-in did not work. Tap “Connect Dropbox” again.');
+    /* the sign-in was cancelled at Dropbox (signed out, or unlinked in the Dropbox app settings): forget it, so Connect Dropbox shows again */
+    if(!r.ok){if(body.grant_type==='refresh_token'&&(r.status===400||r.status===401)){try{localStorage.removeItem('sp-dbx-rt')}catch(e){}dbxTok=null}throw new Error('Dropbox sign-in did not work. Tap “Connect Dropbox” again.')}
     return r.json();
   }
   async function dbxFinishLogin(){
