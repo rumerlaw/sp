@@ -6,7 +6,8 @@
   async function dbxLogin(){
     var ver=rnd(48),ch=b64u(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ver))),st=rnd(16);
     try{sessionStorage.setItem('sp-dbx-ver',ver);sessionStorage.setItem('sp-dbx-state',st)}catch(e){}
-    location.href='https://www.dropbox.com/oauth2/authorize?client_id='+encodeURIComponent(DBXC.key)+'&response_type=code&code_challenge='+ch+'&code_challenge_method=S256&token_access_type=offline&scope='+encodeURIComponent('files.metadata.read files.content.read files.content.write')+'&redirect_uri='+encodeURIComponent(DBXC.redirect)+'&state='+st;
+    /* force_reauthentication: Dropbox always shows its sign-in page, so you can choose which Dropbox account (a new phone may have another one saved) */
+    location.href='https://www.dropbox.com/oauth2/authorize?client_id='+encodeURIComponent(DBXC.key)+'&response_type=code&code_challenge='+ch+'&code_challenge_method=S256&token_access_type=offline&scope='+encodeURIComponent('files.metadata.read files.content.read files.content.write')+'&redirect_uri='+encodeURIComponent(DBXC.redirect)+'&state='+st+'&force_reauthentication=true';
   }
   async function dbxTokenCall(body){
     var r;try{r=await fetch('https://api.dropboxapi.com/oauth2/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(body).toString()})}catch(ne){var oe=new Error('No signal.');oe.code='offline';throw oe}
