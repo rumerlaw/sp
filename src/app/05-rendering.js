@@ -37,10 +37,13 @@
     side=s==='pots'?'pots':'plants';try{localStorage.setItem('sp-side',side)}catch(e){}
     cat='all';try{localStorage.setItem('cactus-cat','all')}catch(e){}
     [].forEach.call(document.querySelectorAll('[data-side]'),function(b){b.setAttribute('aria-pressed',b.getAttribute('data-side')===side?'true':'false')});
+    $('a-genus-box').hidden=side==='pots';
     edit=null;delAsk=null;pending=null;rc=null;
     if(typeof syncMode==='function')syncMode();
     applyCat();render();
   }
+  /* Add a product: the Genus box is for plants only */
+  $('a-genus-box').hidden=side==='pots';
   $('sidebtns').addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-side]');if(b)setSide(b.getAttribute('data-side'))});
   [].forEach.call(document.querySelectorAll('[data-side]'),function(b){b.setAttribute('aria-pressed',b.getAttribute('data-side')===side?'true':'false')});
   function setCat(c){
