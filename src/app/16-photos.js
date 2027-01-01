@@ -7,7 +7,9 @@
   var PHOTO_DIR='/SP plant photos';
   var photoBusy=false;
   function photoReady(){return !!(canWrite&&((typeof IS_DBX!=='undefined'&&IS_DBX&&typeof dbxLinked==='function'&&dbxLinked())||(window.cactusNative&&window.cactusNative.photoSave)))}
-  var photoIn=document.createElement('input');photoIn.type='file';photoIn.accept='image/*';photoIn.hidden=true;document.body.appendChild(photoIn);
+  var photoIn=document.createElement('input');photoIn.type='file';photoIn.accept='image/*';photoIn.hidden=true;
+  /* on a phone this opens the camera straight away (back camera); a computer shows its normal file picker */
+  if(!window.cactusNative)photoIn.setAttribute('capture','environment');document.body.appendChild(photoIn);
   var photoFor=null;
   document.addEventListener('click',function(e){
     var b=e.target.closest&&e.target.closest('[data-act="photo"]');if(!b)return;
@@ -41,21 +43,22 @@
   async function photoPut(num,bytes){
     var name=num+'.jpg';
     if(window.cactusNative&&window.cactusNative.photoSave)return await window.cactusNative.photoSave(name,bytes);
-    try{await dbxCall('content','files/upload',{path:PHOTO_DIR+'/'+name,mode:{'.tag':'add'},autorename:false,mute:true},bytes,true)}
+    var r;try{r=await dbxCall('content','files/upload',{path:PHOTO_DIR+'/'+name,mode:{'.tag':'add'},autorename:false,mute:true},bytes,true)}
     catch(e){if(e&&e.code==='conflict')return 'taken';throw e}
+    try{var m=await r.json();return 'Dropbox'+(m.path_display||PHOTO_DIR+'/'+name)}catch(e){return 'Dropbox'+PHOTO_DIR+'/'+name}
   }
   photoIn.addEventListener('change',async function(){
     var f=photoIn.files&&photoIn.files[0],id=photoFor;photoFor=null;if(!f||!id)return;
     var it=allItems.filter(function(i){return i.id===id})[0];if(!it){say('That plant is not in the list any more.',true);return}
     photoBusy=true;say('Sending the photo of '+fullName(it)+'…');
     try{
-      var bytes=await photoJpeg(f),n=await photoUsed(),num=null;
-      for(var t=0;t<30;t++){n++;if(n>999999)throw new Error('All photo numbers are used up.');var cand=String(n).padStart(6,'0');var r=await photoPut(cand,bytes);if(r!=='taken'){num=cand;break}}
+      var bytes=await photoJpeg(f),n=await photoUsed(),num=null,where='';
+      for(var t=0;t<30;t++){n++;if(n>999999)throw new Error('All photo numbers are used up.');var cand=String(n).padStart(6,'0');var r=await photoPut(cand,bytes);if(r!=='taken'){num=cand;where=r;break}}
       if(!num)throw new Error('Could not find a free photo number. Try again.');
       it=allItems.filter(function(i){return i.id===id})[0]||it;
       var list=photoNums(String(it.photos||'')+', '+num);
       await guard(function(){return ref(id).update({photos:list})});
-      say('Photo '+num+' saved for '+fullName(it)+'. It shows on the website within about 30 minutes.');
+      say('Photo '+num+' saved for '+fullName(it)+(where&&where!=='ok'?' in '+where.replace(/\//g,' › '):'')+'. It shows on the website within about 30 minutes.');
     }catch(e){say('The photo was not sent: '+((e&&e.message)||'something went wrong')+'.',true)}
     finally{photoBusy=false;photoIn.value=''}
   });

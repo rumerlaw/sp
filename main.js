@@ -264,7 +264,7 @@ ipcMain.handle('photoSave', async (e, name, bytes) => {
   await fs.promises.mkdir(dir, { recursive: true });
   try { await fs.promises.writeFile(path.join(dir, name), Buffer.from(bytes), { flag: 'wx' }); }
   catch (err) { if (err && err.code === 'EEXIST') return 'taken'; throw err; }
-  return 'ok';
+  return path.join(dir, name);
 });
 
 /* Only one copy of the app runs at a time, so two windows never save over each other. */
