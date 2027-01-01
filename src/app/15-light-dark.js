@@ -12,7 +12,7 @@
   });
   try{var sv=localStorage.getItem('cactus-view');if(sv==='cards'||sv==='sheet')view=sv}catch(e){}
   syncView();applyCat();
-  try{var so=localStorage.getItem('sp-sort');if(so==='plants'||so==='products'||so==='name'||so==='category'||so==='genus'||so==='low'||so==='most')sortMode=so}catch(e){}
+  try{var so=localStorage.getItem('sp-sort');if(so==='plants'||so==='products'||so==='name'||so==='genus'||so==='low'||so==='most')sortMode=so}catch(e){}
   $('sort').value=sortMode;
   $('sort').addEventListener('change',function(){
     sortMode=$('sort').value;

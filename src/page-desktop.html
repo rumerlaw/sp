@@ -69,7 +69,7 @@
     <p class="fine" id="s-backup" style="margin-top:6px"></p>
     <div class="row" style="margin-top:12px"><button class="btn primary" type="button" id="s-refresh">Reload now</button><button class="btn" type="button" id="s-showbk" hidden>Show backups</button><button class="btn" type="button" id="s-switch">Use a different file</button></div>
   </section>
-  <div class="cats" id="cats" role="group" aria-label="Show a category"></div>
+  <div class="cats" id="cats" role="group" aria-label="Show a category" hidden></div>
   <div class="summary" id="summary"></div>
   <div id="sold"></div>
   <div id="allt"></div>
@@ -99,7 +99,7 @@
       <summary>Add a product</summary>
       <form class="addgrid" id="addform" autocomplete="off">
         <label class="f wide">Name<input id="a-name" type="text" placeholder="Golden Barrel, 6 inch pot, candle…"></label>
-        <label class="f">Category<input id="a-cat" type="text" placeholder="Filled in for you" list="catlist" autocomplete="off"><datalist id="catlist"></datalist></label>
+        <input id="a-cat" type="hidden" value=""><datalist id="catlist"></datalist>
         <label class="f">Genus / type<input id="a-genus" type="text" placeholder="Filled in for plants"></label>
         <input id="a-vendor" type="hidden" value=""><datalist id="vendlist"></datalist>
         <label class="f">Cost each ($)<input id="a-cost" type="number" min="0" step="any" placeholder="6.00"></label>
@@ -116,11 +116,15 @@
         <option value="plants">Plants first</option>
         <option value="products">Products first</option>
         <option value="name">Name A–Z</option>
-        <option value="category">Category A–Z</option>
+        
         <option value="genus">Genus A–Z</option>
         <option value="low">Fewest in stock first</option>
         <option value="most">Most in stock first</option>
       </select>
+      <div class="seg" role="group" aria-label="Plants or pots" id="sidebtns">
+        <button class="btn small" type="button" data-side="plants" aria-pressed="true">Plants</button>
+        <button class="btn small" type="button" data-side="pots" aria-pressed="false">Pots</button>
+      </div>
       <div class="seg" role="group" aria-label="How to show the plants">
         <button class="btn small" type="button" data-view="cards" aria-pressed="true">Cards</button>
         <button class="btn small" type="button" data-view="sheet" aria-pressed="false">Spreadsheet</button>

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-VJNqUqtM7yc4mnRxdzyRoqJro6R1VLHoKTHdrEvtbAk=' 'sha256-rMfkFFWoB2W1/Zx+4bgHim0WC7vKRVrq6FTeZclH1Z4=' 'sha256-Iehy2SaEIJx1YHw1jVY7iYXkSTo/rxfSmfSldOftCOo=' 'sha256-IS+Nz+JZI/Hzgs+tSI3YVwMRGaXauzsRfRU6amfJLKA='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-VJNqUqtM7yc4mnRxdzyRoqJro6R1VLHoKTHdrEvtbAk=' 'sha256-rMfkFFWoB2W1/Zx+4bgHim0WC7vKRVrq6FTeZclH1Z4=' 'sha256-iwMppTK13MSygiAvdkxSIioQ/Hdr6sGsAyg45pTA6dA=' 'sha256-IS+Nz+JZI/Hzgs+tSI3YVwMRGaXauzsRfRU6amfJLKA='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#050806">
@@ -434,7 +434,7 @@ body.sheetview .prompts{position:static;max-height:none}
     <p class="fine" id="s-backup" style="margin-top:6px"></p>
     <div class="row" style="margin-top:12px"><button class="btn primary" type="button" id="s-refresh">Reload now</button><button class="btn" type="button" id="s-showbk" hidden>Show backups</button><button class="btn" type="button" id="s-switch">Use a different file</button></div>
   </section>
-  <div class="cats" id="cats" role="group" aria-label="Show a category"></div>
+  <div class="cats" id="cats" role="group" aria-label="Show a category" hidden></div>
   <div class="summary" id="summary"></div>
   <div id="sold"></div>
   <div id="allt"></div>
@@ -464,7 +464,7 @@ body.sheetview .prompts{position:static;max-height:none}
       <summary>Add a product</summary>
       <form class="addgrid" id="addform" autocomplete="off">
         <label class="f wide">Name<input id="a-name" type="text" placeholder="Golden Barrel, 6 inch pot, candle…"></label>
-        <label class="f">Category<input id="a-cat" type="text" placeholder="Filled in for you" list="catlist" autocomplete="off"><datalist id="catlist"></datalist></label>
+        <input id="a-cat" type="hidden" value=""><datalist id="catlist"></datalist>
         <label class="f">Genus / type<input id="a-genus" type="text" placeholder="Filled in for plants"></label>
         <input id="a-vendor" type="hidden" value=""><datalist id="vendlist"></datalist>
         <label class="f">Cost each ($)<input id="a-cost" type="number" min="0" step="any" placeholder="6.00"></label>
@@ -481,11 +481,15 @@ body.sheetview .prompts{position:static;max-height:none}
         <option value="plants">Plants first</option>
         <option value="products">Products first</option>
         <option value="name">Name A–Z</option>
-        <option value="category">Category A–Z</option>
+        
         <option value="genus">Genus A–Z</option>
         <option value="low">Fewest in stock first</option>
         <option value="most">Most in stock first</option>
       </select>
+      <div class="seg" role="group" aria-label="Plants or pots" id="sidebtns">
+        <button class="btn small" type="button" data-side="plants" aria-pressed="true">Plants</button>
+        <button class="btn small" type="button" data-side="pots" aria-pressed="false">Pots</button>
+      </div>
       <div class="seg" role="group" aria-label="How to show the plants">
         <button class="btn small" type="button" data-view="cards" aria-pressed="true">Cards</button>
         <button class="btn small" type="button" data-view="sheet" aria-pressed="false">Spreadsheet</button>
@@ -594,6 +598,7 @@ body.sheetview .prompts{position:static;max-height:none}
     /* Grey Ghost is Euphorbia lactea 'Grey Ghost' */
     if(/^gr[ae]y\s+ghost\b/i.test(n)&&(!g||/^euphorbia$/i.test(g)))return {name:'Lactea '+n.replace(/^gr[ae]y\s+ghost/i,function(m){return m.replace(/\b[a-z]/g,function(c){return c.toUpperCase()})}),genus:'Euphorbia'};
     if(!/\s/.test(n)&&n&&(!cat||catKey(cat)==='plant')){var nl=n.toLowerCase(),nv=[nl,nl.replace(/s$/,''),nl.replace(/es$/,'')];if(g&&nv.indexOf(norm(g))>=0)return {name:n,genus:g};if(!g){var nh=nv.filter(function(x){return GENSET[x]})[0];if(nh)return {name:n,genus:capG(nh)}}}
+    if(cat&&catKey(cat)==='pot')return {name:n,genus:''};
     if(cat&&catKey(cat)!=='plant')return {name:n,genus:g};
     n=expandShort(n).replace(/\bmonstros[ae]?\b/ig,'Monstrose');
     var desc=[];n=n.replace(DESC_RE,function(d){var t=descTitle(d);if(desc.indexOf(t)<0)desc.push(t);return ' '}).replace(/\s+/g,' ').trim();
@@ -680,7 +685,8 @@ body.sheetview .prompts{position:static;max-height:none}
     [/^(toys?|plush|puzzles?|games?)$/,'Toys'],
     [/^(seeds?|bulbs?)$/,'Seeds']];
   /* everything sold here is a plant: new products go in Plants unless you name a category yourself */
-  function guessCategory(name,genus){return 'Plants'}
+  /* plants, unless the name says pot / planter / saucer (in the Pots section everything new is a pot) */
+  function guessCategory(name,genus){return /\b(?:pots?|planters?|saucers?)\b/i.test(String(name||''))?'Pots':'Plants'}
   function guessCategoryOld(name,genus){
     var t=String(name||'').toLowerCase(),words=t.replace(/[^a-z\- ]+/g,' ').trim().split(/\s+/).filter(Boolean);
     /* an existing category named in the product's name wins */
@@ -764,7 +770,10 @@ body.sheetview .prompts{position:static;max-height:none}
     });
   }
   function find(name){
-    var h0=find0(name);
+    /* look in the section you are in first (Plants or Pots), then everywhere */
+    var h0=null,keepAll=allItems,pool=allItems.filter(onSide);
+    if(pool.length&&pool.length<keepAll.length){allItems=pool;try{h0=find0(name)}finally{allItems=keepAll}}
+    if(!h0)h0=find0(name);
     if(h0&&h0.qty<=0){var alt=allItems.filter(function(i){return i!==h0&&norm(fullName(i))===norm(fullName(h0))&&i.qty>0})[0];if(alt)return alt}
     return h0;
   }
@@ -909,7 +918,11 @@ body.sheetview .prompts{position:static;max-height:none}
         '<button class="btn" data-act="snooze" data-id="'+h(it.id)+'"'+(canWrite?'':' disabled')+'>Not now</button></div>')+
         '<p class="fine">“Yes, I’ll get some” marks it as on order right away. When they come in, tap “Order arrived” on the card or in the spreadsheet. “I have it” adds them to your stock right away. Nothing is sent to a supplier.</p></section>';
   }
-  function inCat(i){return cat==='all'||catKey(i.category)===catKey(cat)}
+  /* Plants / Pots: each section shows only its own products */
+  var side='plants';try{if(localStorage.getItem('sp-side')==='pots')side='pots'}catch(e){}
+  function isPot(i){return catKey(i&&i.category)==='pot'}
+  function onSide(i){return side==='pots'?isPot(i):!isPot(i)}
+  function inCat(i){return onSide(i)&&(cat==='all'||catKey(i.category)===catKey(cat))}
   /* none left but has sales: off the stock list (it is on the "Sold out" sheet); its sales stay in Profit from sales.
      Buying more of it brings the same line back, with its sales history. */
   function isGone(it){return it.qty<=0&&(it.soldQty||0)>0&&!(it.onOrder>0)&&!it.example}
@@ -917,14 +930,24 @@ body.sheetview .prompts{position:static;max-height:none}
     items=allItems.filter(function(i){return inCat(i)&&!isGone(i)});
   }
   function renderCats(){
-    var cs=knownCats().sort(function(a,b){return collate.compare(a,b)});
+    var cs=knownCats().filter(function(c){return side==='pots'?catKey(c)==='pot':catKey(c)!=='pot'}).sort(function(a,b){return collate.compare(a,b)});
     if(cat!=='all'&&!cs.some(function(c){return catKey(c)===catKey(cat)}))cat='all';
-    function n(c){var q=0;allItems.forEach(function(i){if(c==='all'||catKey(i.category)===catKey(c))q+=i.qty});return q}
+    function n(c){var q=0;allItems.forEach(function(i){if(onSide(i)&&(c==='all'||catKey(i.category)===catKey(c)))q+=i.qty});return q}
     function low(c){return allItems.filter(function(i){return (c==='all'||catKey(i.category)===catKey(c))&&needsReorder(i)}).length}
     function b(c,label){var on=c==='all'?cat==='all':catKey(c)===catKey(cat),l=low(c);return '<button type="button" class="catb" data-cat="'+h(c)+'" aria-pressed="'+(on?'true':'false')+'"><span>'+h(label)+'</span><b'+(hideF.qty?' class="dots"':'')+'>'+(hideF.qty?'•••':n(c).toLocaleString())+'</b>'+(l?'<i title="Running low">'+l+'</i>':'')+'</button>'}
     var html=b('all','All')+cs.map(function(c){return b(c,c)}).join('');
     if($('cats').innerHTML!==html)$('cats').innerHTML=html;
   }
+  function setSide(s){
+    side=s==='pots'?'pots':'plants';try{localStorage.setItem('sp-side',side)}catch(e){}
+    cat='all';try{localStorage.setItem('cactus-cat','all')}catch(e){}
+    [].forEach.call(document.querySelectorAll('[data-side]'),function(b){b.setAttribute('aria-pressed',b.getAttribute('data-side')===side?'true':'false')});
+    edit=null;delAsk=null;pending=null;rc=null;
+    if(typeof syncMode==='function')syncMode();
+    applyCat();render();
+  }
+  $('sidebtns').addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-side]');if(b)setSide(b.getAttribute('data-side'))});
+  [].forEach.call(document.querySelectorAll('[data-side]'),function(b){b.setAttribute('aria-pressed',b.getAttribute('data-side')===side?'true':'false')});
   function setCat(c){
     cat=c;try{localStorage.setItem('cactus-cat',c)}catch(e){}
     edit=null;delAsk=null;pending=null;rc=null;
@@ -933,7 +956,8 @@ body.sheetview .prompts{position:static;max-height:none}
   /* shade the name column once the spreadsheet is scrolled sideways */
   document.addEventListener('scroll',function(e){var t=e.target;if(t&&t.classList&&t.classList.contains('sheetwrap'))t.classList.toggle('sx',t.scrollLeft>2)},true);
   $('cats').addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-cat]');if(b)setCat(b.getAttribute('data-cat'))});
-  try{var sc=localStorage.getItem('cactus-cat');if(sc)cat=sc}catch(e){}
+  /* categories are hidden (Plants / Pots does the job), so no saved category filter applies */
+  cat='all';
   /* keep your place: after a sale, a delete or any update, the product you were looking at stays where it was */
   function placeMark(){
     var els=document.querySelectorAll('#list article[data-k], #list tr[data-row]');
@@ -1079,16 +1103,16 @@ body.sheetview .prompts{position:static;max-height:none}
     var rows=vis.map(function(it){
       var c=calc(it),id=h(it.id);
       function inp(f,t){if(hideF[f])return '<span class="hidcell" data-hide="'+f+'" title="Tap to show">•••</span>';return '<input data-f="'+f+'" data-id="'+id+'" type="'+t+'"'+(t==='number'?' min="0" step="any"':'')+' value="'+h(it[f])+'" aria-label="'+f+' for '+h(it.name)+'"'+ro+'>'}
-      return '<tr data-row="'+id+'"><td class="c2">'+inp('genus','text')+'</td><td class="c1">'+inp('name','text')+'</td><td class="c3">'+inp('category','text')+'</td>'+
+      return '<tr data-row="'+id+'"><td class="c2">'+inp('genus','text')+'</td><td class="c1">'+inp('name','text')+'</td>'+
         '<td>'+inp('cost','number')+'</td><td>'+inp('price','number')+'</td><td>'+inp('qty','number')+'</td>'+
         '<td class="n" data-calc="vc">'+hv('vc',money(c.vc))+'</td><td class="n" data-calc="vs">'+hv('vs',money(c.vs))+'</td><td class="n" data-calc="pf">'+hv('pf',money(c.pf))+'</td>'+
         '<td class="act">'+qctl(it)+'<span data-calc="ob">'+orderHtml(it)+'</span><span data-calc="dl">'+delHtml(it)+'</span></td></tr>';
     }).join('');
     var t=totals(vis);
     return '<div class="sheetwrap"><table class="sheet" data-key="'+h(key)+'"><thead><tr>'+
-      th('genus','Genus / type','')+'<th class="c1">Name</th>'+th('category','Category','')+th('cost','Cost ($)','n')+th('price','Sell price ($)','n')+th('qty','In stock','n')+
+      th('genus','Genus / type','')+'<th class="c1">Name</th>'+th('cost','Cost ($)','n')+th('price','Sell price ($)','n')+th('qty','In stock','n')+
       th('vc','Value at cost','n')+th('vs','Value at sale','n')+th('pf','Profit if sold','n')+'<th>Sold / add</th></tr></thead>'+
-      '<tbody>'+rows+'</tbody><tfoot><tr><td class="c1" colspan="2">Total shown</td><td colspan="3"></td><td class="n" data-total="qty">'+hv('qty',t.qty)+'</td>'+
+      '<tbody>'+rows+'</tbody><tfoot><tr><td class="c1" colspan="2">Total shown</td><td colspan="2"></td><td class="n" data-total="qty">'+hv('qty',t.qty)+'</td>'+
       '<td class="n" data-total="vc">'+hv('vc',money(t.vc))+'</td><td class="n" data-total="vs">'+hv('vs',money(t.vs))+'</td><td class="n" data-total="pf">'+hv('pf',money(t.pf))+'</td><td></td></tr></tfoot></table></div>';
   }
   function delHtml(it){
@@ -1141,7 +1165,7 @@ body.sheetview .prompts{position:static;max-height:none}
     if(edit&&edit.id===it.id){
       var d=edit.draft;
       ed='<div class="edit">'+
-        field('genus','Genus / type',d.genus,'text')+field('name','Name',d.name,'text','wide')+field('category','Category',d.category,'text')+
+        (isPot(d)?'':field('genus','Genus / type',d.genus,'text'))+field('name','Name',d.name,'text','wide')+
         field('cost','Cost each ($)',d.cost,'number')+field('price','Sell price ($)',d.price,'number')+
         field('qty','In stock',d.qty,'number')+
         '<div class="row wide"><button class="btn primary small" data-act="save" data-id="'+id+'">Save</button>'+
@@ -1157,7 +1181,7 @@ body.sheetview .prompts{position:static;max-height:none}
       tot='<small class="tot">'+(hideF.qty?'':all+' across '+group.length+' lines')+'</small>';
     }
     return '<article class="item'+(low?' low':'')+'" data-k="'+h(norm(fullName(it)))+'"><div><div class="name">'+h(fullName(it))+badges+'</div>'+
-      '<div class="meta">'+'<span class="ctag'+(hideF.category?' off':'')+'" data-hide="category" title="Tap to hide or show">'+(hideF.category?'•••':h(it.category))+'</span></div></div>'+
+      '</div>'+
       '<div class="qty'+(hideF.qty?' off':'')+'" data-hide="qty" title="Tap to hide or show">'+(hideF.qty?'•••':it.qty)+'<small>in stock</small>'+tot+'</div>'+lines+
       '<div class="money">'+chip('cost','Cost',money(it.cost))+
         (it.bundled?'<span class="chipt">Sold with plants</span>':chip('price','Sells',money(it.price))+chip('vs','Worth',money(it.qty*it.price))+chip('pf','Profit if sold',money(it.qty*(it.price-it.cost))))+'</div>'+
@@ -1322,7 +1346,25 @@ body.sheetview .prompts{position:static;max-height:none}
     return {kind:'multi',steps:steps,lines:lines,touched:touched,run:run,summary:fin,text:lines.join(' ')};
   }
   var BUNDLE=/[,;.]?\s*(?:and\s+)?(?:(?:it|they)\s*(?:'?re|'?s|are|is)?\s+)?(?:sold|sell|selling|included|go|goes|come|comes|given|give)\s+(?:together\s+)?(?:with|in|along with)\s+(?:the\s+|my\s+|each\s+|every\s+)?(?:plants?|cacti|cactus(?:es)?)\b/i;
+  /* marks a pot line from the Pots box; random each time the app opens, so typed text can never pretend to be one */
+  var POTKEY='\u0001pot'+Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(12)),function(b){return (b+256).toString(16).slice(1)}).join('')+':';
+  function potResult(r,typedOnPurpose){
+    var nm=String(r.name||'').replace(/\s+/g,' ').trim();if(!nm)return {error:'Which pot? Type its name first, for example “terracotta 6 inch 10 2 6”.'};
+    if(nm.length>80)return {error:'That pot name is too long (80 letters at most).'};
+    nm=title(nm);
+    var pots=allItems.filter(isPot),ex=pots.filter(function(i){return plMatch(i.name,nm)})[0]||null;
+    if(ex){var mt=sameLines(ex).filter(function(l){return isPot(l)&&(r.cost==null||Math.abs((l.cost||0)-r.cost)<0.005)&&(r.price==null||!(l.price>0)||Math.abs(l.price-r.price)<0.005)});
+      if(mt.length){var it=mt.filter(function(l){return l.qty>0})[0]||mt[0];return {kind:'restock',item:it,qty:r.qty,cost:r.cost,price:r.price,genus:null,vendor:null,text:'Add '+r.qty+' '+it.name+' (pot). Stock goes from '+it.qty+' to '+(it.qty+r.qty)+'.'}}
+      nm=ex.name}
+    var note=(r.cost==null||r.price==null)?' No price heard for one or both, so they start at $0.00. You can set them in the spreadsheet or with Edit.':'';
+    return {kind:'new',costTotal:r.costTotal!=null?r.costTotal:null,name:nm,genus:'',category:'Pots',vendor:'',qty:r.qty,cost:r.cost||0,price:r.price||0,
+      text:(ex?'New separate line: ':'New pot: ')+nm+', '+r.qty+' in stock, cost '+money(r.cost||0)+' each'+(r.costTotal!=null?' ('+money(r.costTotal)+' for all '+r.qty+')':'')+', sells '+money(r.price||0)+' each.'+note};
+  }
   async function interpret(text,spoken){
+    /* a pot typed in the Pots section: the name exactly as typed */
+    if(String(text).indexOf(POTKEY)===0){var pd;try{pd=JSON.parse(String(text).slice(POTKEY.length))}catch(e){return {error:'I could not read that line.'}}
+      if(!pd||typeof pd.name!=='string'||!(pd.qty>0)||pd.qty>100000)return {error:'Use a number above 0 for how many.'};
+      return potResult({name:pd.name,qty:pd.qty,cost:pd.cost,price:pd.price,category:'Pots'},true)}
     /* teach a genus: "black mamba genus sansevieria", "set black mamba genus to sansevieria", "black mamba is a sansevieria".
        Every line with that plant (any size) gets it, and plants typed later with that name pick it up from the list. */
     var gm=String(text).trim().match(/^(?:set\s+|change\s+)?(?:the\s+)?(.+?)(?:'s)?\s+(?:genus\s+(?:to\s+|is\s+|as\s+|=\s*)?|is\s+(?:an?\s+)?)([a-z][a-z-]{2,})\s*$/i);
@@ -1451,6 +1493,8 @@ body.sheetview .prompts{position:static;max-height:none}
     return false;
   }
   function addResult(r,typedOnPurpose){
+    /* pots: any name is fine, the category is Pots, no genus */
+    if(r&&(r.category==='Pots'||side==='pots'||(!r.category&&guessCategory(r.name)==='Pots')))return potResult(r,typedOnPurpose);
     if(r.name&&/^gr[ae]y\s+ghost\b/i.test(String(r.name).trim()))r=Object.assign({},r,{name:'Lactea '+String(r.name).trim()});
     var orig=r.name,sn=splitName(r.name);
     r=Object.assign({},r,{name:sn.name,genus:r.genus||sn.sci||guessGenus(sn.name)||null});
@@ -2302,7 +2346,14 @@ body.sheetview .prompts{position:static;max-height:none}
        Dioscorea elephantipes x 4   $5.00   will sell for $10
      "x 4" is how many you got; the prices are for EACH one. A " x " between names (a hybrid) is part of the name. */
   var WORDN=NP({one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,a:1,an:1});
+  function shownLine(l){l=String(l);if(l.indexOf(POTKEY)===0){try{return JSON.parse(l.slice(POTKEY.length)).line}catch(e){}}return l}
   function listLine(line){
+    if(side==='pots'){
+      var pl=String(line).replace(/[\u2018\u2019]/g,"'").replace(/[\u201C\u201D\u2033]/g,'"').match(/^\s*(.*?[a-z#"'].*?)\s+(\d{1,6})(?:\s+\$?(\d+(?:\.\d+)?))?(?:\s+\$?(\d+(?:\.\d+)?))?\s*$/i);
+      if(pl&&!/^\s*[-+]\s*\d/.test(line)&&!/^(?:sold|sell|sale|bought|buy|got|add|added|set|change|update|make|delete|remove|lost|price|undo|show|search|find|how|what)\b/i.test(pl[1])&&!/\b(?:at|for|each|cost|costs|paid|price|priced|stock|sells?|selling|means|genus)\b/i.test(pl[1])){
+        return [POTKEY+JSON.stringify({line:String(line).trim(),name:pl[1].trim(),qty:parseInt(pl[2],10),cost:pl[3]!=null?parseFloat(pl[3]):null,price:pl[4]!=null?parseFloat(pl[4]):null})];
+      }
+    }
     var nw=String(line).match(/^\s*(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s+(.*\d.*)$/i);
     if(nw)return listLine(({one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12})[nw[1].toLowerCase()]+' '+nw[2]);
     var nf=expandShort(String(line)).replace(/[\u2018\u2019]/g,"'").replace(/[\u201C\u201D\u2033]/g,'"').match(/^\s*((?:\d+(?:\.\d+)?\s*(?:"|in\.?|inch(?:es)?|cm|gal(?:lons?)?)\s*)?[a-z][^\n]*?[a-z'".)])\s+(\d+)(?:\s+\$?(\d+(?:\.\d+)?))?(?:\s+\$?(\d+(?:\.\d+)?))?\s*$/i);
@@ -2367,8 +2418,8 @@ body.sheetview .prompts{position:static;max-height:none}
       $('go').disabled=true;$('go').textContent='Working…';say('');$('confirm').innerHTML='';pending=null;
       var done=[],bad=[];
       for(var li=0;li<LL.length;li++){
-        try{var lr=await interpret(LL[li],false);if(lr.error||lr.kind==='needname'){bad.push(LL[li]+' ('+(lr.error||lr.text)+')');continue}await apply(lr);done.push(String(lr.text||'').replace(/^Saved\.\s*/,''))}
-        catch(e){bad.push(LL[li])}
+        try{var lr=await interpret(LL[li],false);if(lr.error||lr.kind==='needname'){bad.push(shownLine(LL[li])+' ('+(lr.error||lr.text)+')');continue}await apply(lr);done.push(String(lr.text||'').replace(/^Saved\.\s*/,''))}
+        catch(e){bad.push(shownLine(LL[li]))}
       }
       $('go').disabled=false;$('go').textContent='Save';
       if(!bad.length)$('say').value='';
@@ -2441,7 +2492,7 @@ body.sheetview .prompts{position:static;max-height:none}
   $('addform').addEventListener('submit',async function(e){
     e.preventDefault();
     if(!db||!canWrite){say('You can see this list but not change it.',true);return}
-    var sp=splitName($('a-name').value);
+    var sp=side==='pots'?{name:String($('a-name').value||'').replace(/\s+/g,' ').trim().slice(0,80),sci:''}:splitName($('a-name').value);
     var nm=title(sp.name);
     if(!nm){say('Type a name first.',true);$('a-name').focus();return}
     var vA=String($('a-vendor').value||'').trim();
@@ -2449,8 +2500,8 @@ body.sheetview .prompts{position:static;max-height:none}
     if(allItems.some(function(i){var pn=plantName(nm,gA,$('a-cat').value||guessCategory(nm,gA));return norm(fullName(i))===norm(fullName(pn))&&Math.abs((i.cost||0)-(Number($('a-cost').value)||0))<0.005&&vnorm(i.vendor)===vnorm(vA)&&(!pA||!(i.price>0)||Math.abs(i.price-pA)<0.005)})){say('“'+nm+'” with that cost and price'+(vA?' from '+vA:'')+' is already in the list. Use Add on its card, or say “got 5 '+nm.toLowerCase()+'”. A different vendor, cost or sell price makes a separate line.',true);return}
     var N=function(v){return Math.max(0,Number(v)||0)};
     var ra=$('a-ra').value===''?1:Math.round(N($('a-ra').value));
-    var gA=genusText($('a-genus').value||sp.sci)||guessGenus(nm);
-    var doc={name:nm,category:String($('a-cat').value||'').trim()||guessCategory(nm,gA),genus:gA,vendor:vA,cost:N($('a-cost').value),price:N($('a-price').value),qty:Math.round(N($('a-qty').value)),reorderAt:ra,reorderQty:1,onOrder:0,snoozedQty:null};
+    var gA=side==='pots'?'':(genusText($('a-genus').value||sp.sci)||guessGenus(nm));
+    var doc={name:nm,category:side==='pots'?'Pots':(String($('a-cat').value||'').trim()||guessCategory(nm,gA)),genus:gA,vendor:vA,cost:N($('a-cost').value),price:N($('a-price').value),qty:Math.round(N($('a-qty').value)),reorderAt:ra,reorderQty:1,onOrder:0,snoozedQty:null};
     if(await guard(function(){return ref(freshId(nm)).set(doc)})){
       say('Saved. '+nm+' added with '+doc.qty+' in stock.');
       $('addform').reset();$('a-ra').value='1';$('a-name').focus();
@@ -2610,7 +2661,7 @@ body.sheetview .prompts{position:static;max-height:none}
       '<div class="cs"><h4>Add, the quickest way</h4>'+ex('golden barrel 2 5 20')+'<ul><li>name → <b>Golden Barrel</b></li><li>how many → <b>2</b></li><li>paid each → <b>$5</b></li><li>sell price each → <b>$20</b></li></ul>'+
         '<h4>Add many at once</h4><ul><li>one per line: press <b>Shift + Enter</b> for a new line</li><li>or put <b>;</b> between them: '+ex('trich 1 5 20; h cooperi 2 6 15')+'</li><li>or paste a whole list</li><li>then press <b>Enter</b> to save them all</li></ul>'+
         '<h4>Lists work too</h4>'+ex('Dioscorea elephantides x 4  $5.00  will sell for $10')+'<ul><li><b>x 4</b> how many · <b>$5.00</b> paid each · <b>$10</b> sell price each</li></ul>'+ex('Dioscorea elephantides x 4 x 5 x $10')+'<ul><li>name x how many x paid each x sell price each</li></ul></div>'+
-      '<div class="cs"><h4>Sell</h4>'+ex('sold 2 golden barrel')+'<ul><li>or quicker: '+ex('-2 golden')+'</li><li>sold for a different price? add it: '+ex('-2 golden 15')+'</li><li>two lines at different costs? '+ex('-2 golden cost 5')+'</li></ul>'+'<h4>Change</h4>'+ex('set tephrocactus to 12')+'<ul><li>that changes the sell price</li><li>cost: '+ex('tephrocactus cost 6')+'</li><li>stock: '+ex('tephrocactus stock 4')+'</li><li>genus: '+ex('black mamba genus sansevieria')+' (every size of it, and it remembers)</li></ul>'+'<h4>Delete</h4>'+ex('delete golden barrel')+'<ul><li>deletes right away</li><li>press <b>Undo</b> to bring it back</li></ul></div>'+
+      '<div class="cs"><h4>Sell</h4>'+ex('sold 2 golden barrel')+'<ul><li>or quicker: '+ex('-2 golden')+'</li><li>sold for a different price? add it: '+ex('-2 golden 15')+'</li><li>two lines at different costs? '+ex('-2 golden cost 5')+'</li></ul>'+'<h4>Change</h4>'+ex('set tephrocactus to 12')+'<ul><li>that changes the sell price</li><li>cost: '+ex('tephrocactus cost 6')+'</li><li>stock: '+ex('tephrocactus stock 4')+'</li><li>genus: '+ex('black mamba genus sansevieria')+' (every size of it, and it remembers)</li></ul>'+'<h4>Pots</h4><ul><li>tap <b>Pots</b> next to the order menu</li><li>then type it the same way: '+ex('terracotta 6 inch 10 2 6')+' (name, how many, paid each, sell price each)</li><li>any name works; they stay in Pots</li></ul>'+'<h4>Delete</h4>'+ex('delete golden barrel')+'<ul><li>deletes right away</li><li>press <b>Undo</b> to bring it back</li></ul></div>'+
       '<div class="cs"><h4>Shortcuts</h4><ul class="sc">'+sc+'</ul><ul><li>add your own: type '+ex('pk means pachypodium')+' in the box and press <b>Enter</b></li><li>remove one: '+ex('delete shortcut pk')+'</li><li>see them all: '+ex('shortcuts')+'</li></ul></div>'+
       '</div><p class="fine" style="margin-top:6px">Press <b>Enter</b> to save. Typos are fine.</p></details>';
   }
@@ -2625,7 +2676,7 @@ body.sheetview .prompts{position:static;max-height:none}
           'Talk the way you would to a person and say the whole thing in one go. When you stop for a couple of seconds it saves what you said, or press Enter. Say prices as plain numbers, like “fifty”.'});
     }
     [].forEach.call(document.querySelectorAll('[data-mode]'),function(b){b.setAttribute('aria-pressed',b.getAttribute('data-mode')===mode?'true':'false')});
-    ta.placeholder=m.placeholder;ta.className=mode==='speak'?'speak':'';
+    ta.placeholder=(side==='pots'&&mode==='type')?'terracotta 6 inch 10 2 6':m.placeholder;ta.className=mode==='speak'?'speak':'';
     if(mode==='type')$('sayhelp').innerHTML=cheatHtml();else $('sayhelp').textContent=m.help;
     $('chips').innerHTML='';$('chips').hidden=true;
   }
@@ -2662,7 +2713,7 @@ body.sheetview .prompts{position:static;max-height:none}
   });
   try{var sv=localStorage.getItem('cactus-view');if(sv==='cards'||sv==='sheet')view=sv}catch(e){}
   syncView();applyCat();
-  try{var so=localStorage.getItem('sp-sort');if(so==='plants'||so==='products'||so==='name'||so==='category'||so==='genus'||so==='low'||so==='most')sortMode=so}catch(e){}
+  try{var so=localStorage.getItem('sp-sort');if(so==='plants'||so==='products'||so==='name'||so==='genus'||so==='low'||so==='most')sortMode=so}catch(e){}
   $('sort').value=sortMode;
   $('sort').addEventListener('change',function(){
     sortMode=$('sort').value;
@@ -2859,7 +2910,7 @@ body.sheetview .prompts{position:static;max-height:none}
     /* one time: every product goes in Plants (made-up categories like "Celerys" or "Changes" are fixed) */
     try{
       var k2='sp-plants-1:'+(F.path||F.name||F.dbxPath||'');
-      if(canWrite&&!localStorage.getItem(k2)&&rawList.some(function(x){return String(x.category||'')!=='Plants'})){
+      if(false&&canWrite&&!localStorage.getItem(k2)&&rawList.some(function(x){return String(x.category||'')!=='Plants'})){
         localStorage.setItem(k2,'1');
         var nFix=rawList.filter(function(x){return String(x.category||'')!=='Plants'}).length;
         await commit(function(){rawList.forEach(function(x){x.category='Plants'})});

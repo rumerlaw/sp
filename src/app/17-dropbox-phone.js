@@ -172,7 +172,7 @@
     /* one time: every product goes in Plants (made-up categories like "Celerys" or "Changes" are fixed) */
     try{
       var k2='sp-plants-1:'+(F.path||F.name||F.dbxPath||'');
-      if(canWrite&&!localStorage.getItem(k2)&&rawList.some(function(x){return String(x.category||'')!=='Plants'})){
+      if(false&&canWrite&&!localStorage.getItem(k2)&&rawList.some(function(x){return String(x.category||'')!=='Plants'})){
         localStorage.setItem(k2,'1');
         var nFix=rawList.filter(function(x){return String(x.category||'')!=='Plants'}).length;
         await commit(function(){rawList.forEach(function(x){x.category='Plants'})});

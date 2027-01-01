@@ -20,7 +20,8 @@
     [/^(toys?|plush|puzzles?|games?)$/,'Toys'],
     [/^(seeds?|bulbs?)$/,'Seeds']];
   /* everything sold here is a plant: new products go in Plants unless you name a category yourself */
-  function guessCategory(name,genus){return 'Plants'}
+  /* plants, unless the name says pot / planter / saucer (in the Pots section everything new is a pot) */
+  function guessCategory(name,genus){return /\b(?:pots?|planters?|saucers?)\b/i.test(String(name||''))?'Pots':'Plants'}
   function guessCategoryOld(name,genus){
     var t=String(name||'').toLowerCase(),words=t.replace(/[^a-z\- ]+/g,' ').trim().split(/\s+/).filter(Boolean);
     /* an existing category named in the product's name wins */
@@ -104,7 +105,10 @@
     });
   }
   function find(name){
-    var h0=find0(name);
+    /* look in the section you are in first (Plants or Pots), then everywhere */
+    var h0=null,keepAll=allItems,pool=allItems.filter(onSide);
+    if(pool.length&&pool.length<keepAll.length){allItems=pool;try{h0=find0(name)}finally{allItems=keepAll}}
+    if(!h0)h0=find0(name);
     if(h0&&h0.qty<=0){var alt=allItems.filter(function(i){return i!==h0&&norm(fullName(i))===norm(fullName(h0))&&i.qty>0})[0];if(alt)return alt}
     return h0;
   }

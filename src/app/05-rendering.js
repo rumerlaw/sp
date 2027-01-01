@@ -13,7 +13,11 @@
         '<button class="btn" data-act="snooze" data-id="'+h(it.id)+'"'+(canWrite?'':' disabled')+'>Not now</button></div>')+
         '<p class="fine">“Yes, I’ll get some” marks it as on order right away. When they come in, tap “Order arrived” on the card or in the spreadsheet. “I have it” adds them to your stock right away. Nothing is sent to a supplier.</p></section>';
   }
-  function inCat(i){return cat==='all'||catKey(i.category)===catKey(cat)}
+  /* Plants / Pots: each section shows only its own products */
+  var side='plants';try{if(localStorage.getItem('sp-side')==='pots')side='pots'}catch(e){}
+  function isPot(i){return catKey(i&&i.category)==='pot'}
+  function onSide(i){return side==='pots'?isPot(i):!isPot(i)}
+  function inCat(i){return onSide(i)&&(cat==='all'||catKey(i.category)===catKey(cat))}
   /* none left but has sales: off the stock list (it is on the "Sold out" sheet); its sales stay in Profit from sales.
      Buying more of it brings the same line back, with its sales history. */
   function isGone(it){return it.qty<=0&&(it.soldQty||0)>0&&!(it.onOrder>0)&&!it.example}
@@ -21,14 +25,24 @@
     items=allItems.filter(function(i){return inCat(i)&&!isGone(i)});
   }
   function renderCats(){
-    var cs=knownCats().sort(function(a,b){return collate.compare(a,b)});
+    var cs=knownCats().filter(function(c){return side==='pots'?catKey(c)==='pot':catKey(c)!=='pot'}).sort(function(a,b){return collate.compare(a,b)});
     if(cat!=='all'&&!cs.some(function(c){return catKey(c)===catKey(cat)}))cat='all';
-    function n(c){var q=0;allItems.forEach(function(i){if(c==='all'||catKey(i.category)===catKey(c))q+=i.qty});return q}
+    function n(c){var q=0;allItems.forEach(function(i){if(onSide(i)&&(c==='all'||catKey(i.category)===catKey(c)))q+=i.qty});return q}
     function low(c){return allItems.filter(function(i){return (c==='all'||catKey(i.category)===catKey(c))&&needsReorder(i)}).length}
     function b(c,label){var on=c==='all'?cat==='all':catKey(c)===catKey(cat),l=low(c);return '<button type="button" class="catb" data-cat="'+h(c)+'" aria-pressed="'+(on?'true':'false')+'"><span>'+h(label)+'</span><b'+(hideF.qty?' class="dots"':'')+'>'+(hideF.qty?'•••':n(c).toLocaleString())+'</b>'+(l?'<i title="Running low">'+l+'</i>':'')+'</button>'}
     var html=b('all','All')+cs.map(function(c){return b(c,c)}).join('');
     if($('cats').innerHTML!==html)$('cats').innerHTML=html;
   }
+  function setSide(s){
+    side=s==='pots'?'pots':'plants';try{localStorage.setItem('sp-side',side)}catch(e){}
+    cat='all';try{localStorage.setItem('cactus-cat','all')}catch(e){}
+    [].forEach.call(document.querySelectorAll('[data-side]'),function(b){b.setAttribute('aria-pressed',b.getAttribute('data-side')===side?'true':'false')});
+    edit=null;delAsk=null;pending=null;rc=null;
+    if(typeof syncMode==='function')syncMode();
+    applyCat();render();
+  }
+  $('sidebtns').addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-side]');if(b)setSide(b.getAttribute('data-side'))});
+  [].forEach.call(document.querySelectorAll('[data-side]'),function(b){b.setAttribute('aria-pressed',b.getAttribute('data-side')===side?'true':'false')});
   function setCat(c){
     cat=c;try{localStorage.setItem('cactus-cat',c)}catch(e){}
     edit=null;delAsk=null;pending=null;rc=null;
@@ -37,7 +51,8 @@
   /* shade the name column once the spreadsheet is scrolled sideways */
   document.addEventListener('scroll',function(e){var t=e.target;if(t&&t.classList&&t.classList.contains('sheetwrap'))t.classList.toggle('sx',t.scrollLeft>2)},true);
   $('cats').addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-cat]');if(b)setCat(b.getAttribute('data-cat'))});
-  try{var sc=localStorage.getItem('cactus-cat');if(sc)cat=sc}catch(e){}
+  /* categories are hidden (Plants / Pots does the job), so no saved category filter applies */
+  cat='all';
   /* keep your place: after a sale, a delete or any update, the product you were looking at stays where it was */
   function placeMark(){
     var els=document.querySelectorAll('#list article[data-k], #list tr[data-row]');
@@ -183,16 +198,16 @@
     var rows=vis.map(function(it){
       var c=calc(it),id=h(it.id);
       function inp(f,t){if(hideF[f])return '<span class="hidcell" data-hide="'+f+'" title="Tap to show">•••</span>';return '<input data-f="'+f+'" data-id="'+id+'" type="'+t+'"'+(t==='number'?' min="0" step="any"':'')+' value="'+h(it[f])+'" aria-label="'+f+' for '+h(it.name)+'"'+ro+'>'}
-      return '<tr data-row="'+id+'"><td class="c2">'+inp('genus','text')+'</td><td class="c1">'+inp('name','text')+'</td><td class="c3">'+inp('category','text')+'</td>'+
+      return '<tr data-row="'+id+'"><td class="c2">'+inp('genus','text')+'</td><td class="c1">'+inp('name','text')+'</td>'+
         '<td>'+inp('cost','number')+'</td><td>'+inp('price','number')+'</td><td>'+inp('qty','number')+'</td>'+
         '<td class="n" data-calc="vc">'+hv('vc',money(c.vc))+'</td><td class="n" data-calc="vs">'+hv('vs',money(c.vs))+'</td><td class="n" data-calc="pf">'+hv('pf',money(c.pf))+'</td>'+
         '<td class="act">'+qctl(it)+'<span data-calc="ob">'+orderHtml(it)+'</span><span data-calc="dl">'+delHtml(it)+'</span></td></tr>';
     }).join('');
     var t=totals(vis);
     return '<div class="sheetwrap"><table class="sheet" data-key="'+h(key)+'"><thead><tr>'+
-      th('genus','Genus / type','')+'<th class="c1">Name</th>'+th('category','Category','')+th('cost','Cost ($)','n')+th('price','Sell price ($)','n')+th('qty','In stock','n')+
+      th('genus','Genus / type','')+'<th class="c1">Name</th>'+th('cost','Cost ($)','n')+th('price','Sell price ($)','n')+th('qty','In stock','n')+
       th('vc','Value at cost','n')+th('vs','Value at sale','n')+th('pf','Profit if sold','n')+'<th>Sold / add</th></tr></thead>'+
-      '<tbody>'+rows+'</tbody><tfoot><tr><td class="c1" colspan="2">Total shown</td><td colspan="3"></td><td class="n" data-total="qty">'+hv('qty',t.qty)+'</td>'+
+      '<tbody>'+rows+'</tbody><tfoot><tr><td class="c1" colspan="2">Total shown</td><td colspan="2"></td><td class="n" data-total="qty">'+hv('qty',t.qty)+'</td>'+
       '<td class="n" data-total="vc">'+hv('vc',money(t.vc))+'</td><td class="n" data-total="vs">'+hv('vs',money(t.vs))+'</td><td class="n" data-total="pf">'+hv('pf',money(t.pf))+'</td><td></td></tr></tfoot></table></div>';
   }
   function delHtml(it){
@@ -245,7 +260,7 @@
     if(edit&&edit.id===it.id){
       var d=edit.draft;
       ed='<div class="edit">'+
-        field('genus','Genus / type',d.genus,'text')+field('name','Name',d.name,'text','wide')+field('category','Category',d.category,'text')+
+        (isPot(d)?'':field('genus','Genus / type',d.genus,'text'))+field('name','Name',d.name,'text','wide')+
         field('cost','Cost each ($)',d.cost,'number')+field('price','Sell price ($)',d.price,'number')+
         field('qty','In stock',d.qty,'number')+
         '<div class="row wide"><button class="btn primary small" data-act="save" data-id="'+id+'">Save</button>'+
@@ -261,7 +276,7 @@
       tot='<small class="tot">'+(hideF.qty?'':all+' across '+group.length+' lines')+'</small>';
     }
     return '<article class="item'+(low?' low':'')+'" data-k="'+h(norm(fullName(it)))+'"><div><div class="name">'+h(fullName(it))+badges+'</div>'+
-      '<div class="meta">'+'<span class="ctag'+(hideF.category?' off':'')+'" data-hide="category" title="Tap to hide or show">'+(hideF.category?'•••':h(it.category))+'</span></div></div>'+
+      '</div>'+
       '<div class="qty'+(hideF.qty?' off':'')+'" data-hide="qty" title="Tap to hide or show">'+(hideF.qty?'•••':it.qty)+'<small>in stock</small>'+tot+'</div>'+lines+
       '<div class="money">'+chip('cost','Cost',money(it.cost))+
         (it.bundled?'<span class="chipt">Sold with plants</span>':chip('price','Sells',money(it.price))+chip('vs','Worth',money(it.qty*it.price))+chip('pf','Profit if sold',money(it.qty*(it.price-it.cost))))+'</div>'+
