@@ -1,5 +1,7 @@
   /* ---- spreadsheet file <-> list of items ---- */
-  var COLS=[['genus','Genus / type'],['name','Name'],['category','Category'],['cost','Cost each'],['price','Sell price'],['qty','In stock'],['reorderAt','Remind at'],['reorderQty','Usual reorder'],['soldQty','Sold so far'],['_pm','Profit from sold'],['_vc','Value at cost'],['_vs','Value at sale'],['_pf','Profit if sold'],['vendor','Vendor'],['soldRev','Sales total (do not edit)'],['soldCost','Cost of sold (do not edit)'],['onOrder','On order'],['id','ID (do not edit)'],['onOrderHow','Order how'],['snoozedQty','Snoozed at'],['example','Example'],['snapSold','Sold (app, do not edit)'],['snapQty','In stock (app, do not edit)']];
+  /* a plant's photo numbers: only six-digit numbers are kept, anything else in that cell is dropped */
+  function photoNums(v){var seen=Object.create(null),out=[];(String(v==null?'':v).match(/\b\d{6}\b/g)||[]).forEach(function(n){if(!seen[n]){seen[n]=1;out.push(n)}});return out.slice(0,50).join(', ')}
+  var COLS=[['genus','Genus / type'],['name','Name'],['category','Category'],['cost','Cost each'],['price','Sell price'],['qty','In stock'],['reorderAt','Remind at'],['reorderQty','Usual reorder'],['soldQty','Sold so far'],['_pm','Profit from sold'],['_vc','Value at cost'],['_vs','Value at sale'],['_pf','Profit if sold'],['vendor','Vendor'],['soldRev','Sales total (do not edit)'],['soldCost','Cost of sold (do not edit)'],['onOrder','On order'],['id','ID (do not edit)'],['onOrderHow','Order how'],['snoozedQty','Snoozed at'],['example','Example'],['snapSold','Sold (app, do not edit)'],['snapQty','In stock (app, do not edit)'],['photos','Photos']];
   var NVIS=13;function CL(k){for(var i=0;i<COLS.length;i++)if(COLS[i][0]===k)return colL(i);return 'A'}
   function colL(i){var s='';i++;while(i>0){var m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s}
   function colN(ref){var m=String(ref).match(/^([A-Z]+)/);if(!m)return -1;var n=0;for(var i=0;i<m[1].length;i++)n=n*26+(m[1].charCodeAt(i)-64);return n-1}
@@ -30,7 +32,7 @@
         cNum(r,C('soldRev'),it.soldRev,2),cNum(r,C('soldCost'),it.soldCost,2),cNum(r,C('onOrder'),it.onOrder,3),cStr(r,C('id'),it.id,0),cStr(r,C('onOrderHow'),it.onOrderHow||'',0),
         (it.snoozedQty==null?'':cNum(r,C('snoozedQty'),it.snoozedQty,3)),cStr(r,C('example'),it.example?'yes':'',0),
         /* what the app last saved, so a change typed straight into the spreadsheet can be spotted and finished off */
-        cNum(r,C('snapSold'),it.soldQty,3),cNum(r,C('snapQty'),it.qty,3)];
+        cNum(r,C('snapSold'),it.soldQty,3),cNum(r,C('snapQty'),it.qty,3),cStr(r,C('photos'),photoNums(it.photos),0)];
       rows+='<row r="'+r+'">'+cells.join('')+'</row>';
     });
     /* totals at the bottom (the app skips this row when it reads the file) */
@@ -41,7 +43,7 @@
       if(k in T)tot+=cFor(tr,ci,'SUM('+colL(ci)+'2:'+colL(ci)+last+')',T[k],(k==='qty'||k==='soldQty')?7:6);
       else tot+='<c r="'+colL(ci)+tr+'" s="8"/>';}
     rows+=tot+'</row>';
-    var widths=[28,14,20,22,11,11,10,10,12,11,14,13,13,13,12,12,10,18,10,10,9,10,10];
+    var widths=[28,14,20,22,11,11,10,10,12,11,14,13,13,13,12,12,10,18,10,10,9,10,10,18];
     var cols='<cols>'+widths.map(function(w,i){return '<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"'+(i>=NVIS||COLS[i][0]==='reorderAt'||COLS[i][0]==='reorderQty'?' hidden="1"':'')+'/>'}).join('')+'</cols>';
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>'+cols+'<sheetData>'+rows+'</sheetData><autoFilter ref="A1:'+colL(NVIS-1)+last+'"/></worksheet>';
   }
@@ -139,7 +141,7 @@
       reorderAt:['remind at','reorder at','reorder level','reorder point','minimum'],
       reorderQty:['usual reorder','reorder qty','reorder quantity'],onOrder:['on order'],
       soldQty:['sold so far','units sold','sold','qty sold','quantity sold'],
-      snapSold:['sold (app, do not edit)'],snapQty:['in stock (app, do not edit)'],
+      snapSold:['sold (app, do not edit)'],snapQty:['in stock (app, do not edit)'],photos:['photos','photo numbers','photo #'],
       soldRev:['money in','sales total (money in)','sales total','revenue','money in from sold','sales total (do not edit)'],
       soldCost:['cost of sold','cost of units sold','cost of sold (do not edit)'],
       category:['category','categories','product type','item type','department','group','section'],
@@ -205,7 +207,7 @@
         var num=function(k,d){var v=g(k);if(v===null||v==='')return d;var n=Number(String(v).replace(/[$,\s]/g,''));return isFinite(n)?n:d};
         var x={id:id,name:nm,category:g('category')==null?(kind==='pot'?'Pots':''):String(g('category')).trim(),genus:g('genus')==null?'':String(g('genus')),vendor:g('vendor')==null?'':String(g('vendor')),cost:num('cost',0),price:num('price',0),qty:Math.max(0,Math.round(num('qty',0))),reorderAt:num('reorderAt',1),reorderQty:num('reorderQty',10),onOrder:num('onOrder',0),
           onOrderHow:g('onOrderHow')==='inperson'?'inperson':'order',snoozedQty:num('snoozedQty',null),example:/^(y|yes|true|1)$/i.test(String(g('example')||'')),kind:kind,
-          bundled:/^(y|yes|true|1)$/i.test(String(g('bundled')||'')),soldQty:num('soldQty',0),soldRev:num('soldRev',0),soldCost:num('soldCost',0),snapSold:num('snapSold',null),snapQty:num('snapQty',null)};
+          bundled:/^(y|yes|true|1)$/i.test(String(g('bundled')||'')),soldQty:num('soldQty',0),soldRev:num('soldRev',0),soldCost:num('soldCost',0),snapSold:num('snapSold',null),snapQty:num('snapQty',null),photos:photoNums(g('photos'))};
         /* "In stock" is a formula; if a program saved it without working it out, work it out here the same way */
         if(map.qty!=null&&noVal[r]&&noVal[r][map.qty]&&x.snapQty!=null&&x.snapSold!=null)x.qty=Math.max(0,Math.round(x.snapQty-(x.soldQty-x.snapSold)));
         if(map.soldRev==null&&x.soldQty>0){x.soldRev=x.soldQty*x.price;x.soldCost=x.soldQty*x.cost}

@@ -7,5 +7,7 @@ contextBridge.exposeInMainWorld('cactusNative', {
   read: (p) => ipcRenderer.invoke('read', p),
   write: (p, bytes) => ipcRenderer.invoke('write', p, bytes),
   backup: (p, bytes) => ipcRenderer.invoke('backup', p, bytes),
-  showBackups: (p) => ipcRenderer.invoke('showBackups', p)
+  showBackups: (p) => ipcRenderer.invoke('showBackups', p),
+  photoList: () => ipcRenderer.invoke('photoList'),
+  photoSave: (name, bytes) => ipcRenderer.invoke('photoSave', name, bytes)
 });

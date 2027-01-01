@@ -236,6 +236,35 @@ ipcMain.handle('write', async (e, p, bytes) => {
   catch (err) { try { await fs.promises.unlink(tmp); } catch (e2) {} throw err; }
 });
 
+/* Plant photos for the website go in the Dropbox folder "SP plant photos" and nowhere else.
+   Only JPEG files named with a six-digit number (000001.jpg) can be written, and an existing file is never replaced. */
+function dropboxRoot() {
+  const home = os.homedir(), tries = [];
+  for (const f of [path.join(home, '.dropbox', 'info.json'), path.join(process.env.APPDATA || '', 'Dropbox', 'info.json'), path.join(process.env.LOCALAPPDATA || '', 'Dropbox', 'info.json')]) {
+    try { const j = JSON.parse(fs.readFileSync(f, 'utf8')); for (const k of ['personal', 'business']) if (j[k] && j[k].path) tries.push(j[k].path); } catch (e) {}
+  }
+  /* else the Dropbox folder the spreadsheet was picked from */
+  for (const f of allowed) { for (let d = path.dirname(f); path.dirname(d) !== d; d = path.dirname(d)) { if (/^dropbox\b/i.test(path.basename(d))) { tries.push(d); break; } } }
+  tries.push(path.join(home, 'Library', 'CloudStorage', 'Dropbox'), path.join(home, 'Dropbox'));
+  for (const t of tries) { try { if (t && fs.statSync(t).isDirectory()) return t; } catch (e) {} }
+  throw new Error('Could not find your Dropbox folder on this computer. Is the Dropbox app installed?');
+}
+const photoDir = () => path.join(dropboxRoot(), 'SP plant photos');
+ipcMain.handle('photoList', async (e) => {
+  if (!fromOurPage(e)) throw new Error('Not allowed.');
+  try { return (await fs.promises.readdir(photoDir())).filter((n) => /^\d{6}\b/.test(n)).slice(0, 100000); } catch (err) { if (err && err.code === 'ENOENT') return []; throw err; }
+});
+ipcMain.handle('photoSave', async (e, name, bytes) => {
+  if (!fromOurPage(e)) throw new Error('Not allowed.');
+  if (typeof name !== 'string' || !/^\d{6}\.jpg$/.test(name)) throw new Error('Bad photo name.');
+  if (!(bytes instanceof Uint8Array) || bytes.length < 100 || bytes.length > 25 * 1024 * 1024 || bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) throw new Error('That is not a photo.');
+  const dir = photoDir();
+  await fs.promises.mkdir(dir, { recursive: true });
+  try { await fs.promises.writeFile(path.join(dir, name), Buffer.from(bytes), { flag: 'wx' }); }
+  catch (err) { if (err && err.code === 'EEXIST') return 'taken'; throw err; }
+  return 'ok';
+});
+
 /* Only one copy of the app runs at a time, so two windows never save over each other. */
 if (!app.requestSingleInstanceLock()) { app.quit(); }
 /* Opening the app again always brings up a window, even if the old one was closed. */

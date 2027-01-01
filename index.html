@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rMfkFFWoB2W1/Zx+4bgHim0WC7vKRVrq6FTeZclH1Z4=' 'sha256-93DFov2IsnD5iWxA5mXipqC/6WjLEbrknZRr1f6MeDU=' 'sha256-ZLFSxtBiaIOLuoXHne28YY+Tic4fBsNukLKdNPvZS/s='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rMfkFFWoB2W1/Zx+4bgHim0WC7vKRVrq6FTeZclH1Z4=' 'sha256-VGGSPj0y7EZl/8n6tPGKRPJkeIK7XbG3CkTNTb3kC+g=' 'sha256-ZLFSxtBiaIOLuoXHne28YY+Tic4fBsNukLKdNPvZS/s='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#050806">
@@ -1160,6 +1160,7 @@ body.sheetview .prompts{position:static;max-height:none}
     var acts=qctl(it)+
       (it.onOrder>0?'<button class="btn small" data-act="received" data-id="'+id+'"'+dis+'>'+(it.onOrderHow==='inperson'?'Picked up':'Order arrived')+'</button>':'')+
       '<button class="btn small" data-act="edit" data-id="'+id+'"'+dis+'>Edit</button>'+
+      (photoReady()?'<button class="btn small" data-act="photo" data-id="'+id+'"'+dis+' title="Take or pick a photo for the website">📷 Photo</button>':'')+
       (edit&&edit.id===it.id?'':delHtml(it));
     var ed='';
     if(edit&&edit.id===it.id){
@@ -1562,7 +1563,7 @@ body.sheetview .prompts{position:static;max-height:none}
       reorderQty:Number(x.reorderQty)||1,onOrder:Number(x.onOrder)||0,onOrderHow:x.onOrderHow==='inperson'?'inperson':'order',
       snoozedQty:x.snoozedQty==null?null:Number(x.snoozedQty),example:!!x.example,kind:'item',bundled:false,
       category:String(x.category||'').trim()||(x.kind==='pot'?'Pots':(x.kind==='cactus'?'Plants':''))||guessCategory(x.name,x.genus),
-      soldQty:Number(x.soldQty)||0,soldRev:Number(x.soldRev)||0,soldCost:Number(x.soldCost)||0});
+      soldQty:Number(x.soldQty)||0,soldRev:Number(x.soldRev)||0,soldCost:Number(x.soldCost)||0,photos:photoNums(x.photos)});
   }
   function recompute(){
     items=allItems.filter(inCat);
@@ -1579,7 +1580,9 @@ body.sheetview .prompts{position:static;max-height:none}
     showSync();say(errMsg,true);
   }
   /* ---- spreadsheet file <-> list of items ---- */
-  var COLS=[['genus','Genus / type'],['name','Name'],['category','Category'],['cost','Cost each'],['price','Sell price'],['qty','In stock'],['reorderAt','Remind at'],['reorderQty','Usual reorder'],['soldQty','Sold so far'],['_pm','Profit from sold'],['_vc','Value at cost'],['_vs','Value at sale'],['_pf','Profit if sold'],['vendor','Vendor'],['soldRev','Sales total (do not edit)'],['soldCost','Cost of sold (do not edit)'],['onOrder','On order'],['id','ID (do not edit)'],['onOrderHow','Order how'],['snoozedQty','Snoozed at'],['example','Example'],['snapSold','Sold (app, do not edit)'],['snapQty','In stock (app, do not edit)']];
+  /* a plant's photo numbers: only six-digit numbers are kept, anything else in that cell is dropped */
+  function photoNums(v){var seen=Object.create(null),out=[];(String(v==null?'':v).match(/\b\d{6}\b/g)||[]).forEach(function(n){if(!seen[n]){seen[n]=1;out.push(n)}});return out.slice(0,50).join(', ')}
+  var COLS=[['genus','Genus / type'],['name','Name'],['category','Category'],['cost','Cost each'],['price','Sell price'],['qty','In stock'],['reorderAt','Remind at'],['reorderQty','Usual reorder'],['soldQty','Sold so far'],['_pm','Profit from sold'],['_vc','Value at cost'],['_vs','Value at sale'],['_pf','Profit if sold'],['vendor','Vendor'],['soldRev','Sales total (do not edit)'],['soldCost','Cost of sold (do not edit)'],['onOrder','On order'],['id','ID (do not edit)'],['onOrderHow','Order how'],['snoozedQty','Snoozed at'],['example','Example'],['snapSold','Sold (app, do not edit)'],['snapQty','In stock (app, do not edit)'],['photos','Photos']];
   var NVIS=13;function CL(k){for(var i=0;i<COLS.length;i++)if(COLS[i][0]===k)return colL(i);return 'A'}
   function colL(i){var s='';i++;while(i>0){var m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s}
   function colN(ref){var m=String(ref).match(/^([A-Z]+)/);if(!m)return -1;var n=0;for(var i=0;i<m[1].length;i++)n=n*26+(m[1].charCodeAt(i)-64);return n-1}
@@ -1610,7 +1613,7 @@ body.sheetview .prompts{position:static;max-height:none}
         cNum(r,C('soldRev'),it.soldRev,2),cNum(r,C('soldCost'),it.soldCost,2),cNum(r,C('onOrder'),it.onOrder,3),cStr(r,C('id'),it.id,0),cStr(r,C('onOrderHow'),it.onOrderHow||'',0),
         (it.snoozedQty==null?'':cNum(r,C('snoozedQty'),it.snoozedQty,3)),cStr(r,C('example'),it.example?'yes':'',0),
         /* what the app last saved, so a change typed straight into the spreadsheet can be spotted and finished off */
-        cNum(r,C('snapSold'),it.soldQty,3),cNum(r,C('snapQty'),it.qty,3)];
+        cNum(r,C('snapSold'),it.soldQty,3),cNum(r,C('snapQty'),it.qty,3),cStr(r,C('photos'),photoNums(it.photos),0)];
       rows+='<row r="'+r+'">'+cells.join('')+'</row>';
     });
     /* totals at the bottom (the app skips this row when it reads the file) */
@@ -1621,7 +1624,7 @@ body.sheetview .prompts{position:static;max-height:none}
       if(k in T)tot+=cFor(tr,ci,'SUM('+colL(ci)+'2:'+colL(ci)+last+')',T[k],(k==='qty'||k==='soldQty')?7:6);
       else tot+='<c r="'+colL(ci)+tr+'" s="8"/>';}
     rows+=tot+'</row>';
-    var widths=[28,14,20,22,11,11,10,10,12,11,14,13,13,13,12,12,10,18,10,10,9,10,10];
+    var widths=[28,14,20,22,11,11,10,10,12,11,14,13,13,13,12,12,10,18,10,10,9,10,10,18];
     var cols='<cols>'+widths.map(function(w,i){return '<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"'+(i>=NVIS||COLS[i][0]==='reorderAt'||COLS[i][0]==='reorderQty'?' hidden="1"':'')+'/>'}).join('')+'</cols>';
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>'+cols+'<sheetData>'+rows+'</sheetData><autoFilter ref="A1:'+colL(NVIS-1)+last+'"/></worksheet>';
   }
@@ -1719,7 +1722,7 @@ body.sheetview .prompts{position:static;max-height:none}
       reorderAt:['remind at','reorder at','reorder level','reorder point','minimum'],
       reorderQty:['usual reorder','reorder qty','reorder quantity'],onOrder:['on order'],
       soldQty:['sold so far','units sold','sold','qty sold','quantity sold'],
-      snapSold:['sold (app, do not edit)'],snapQty:['in stock (app, do not edit)'],
+      snapSold:['sold (app, do not edit)'],snapQty:['in stock (app, do not edit)'],photos:['photos','photo numbers','photo #'],
       soldRev:['money in','sales total (money in)','sales total','revenue','money in from sold','sales total (do not edit)'],
       soldCost:['cost of sold','cost of units sold','cost of sold (do not edit)'],
       category:['category','categories','product type','item type','department','group','section'],
@@ -1785,7 +1788,7 @@ body.sheetview .prompts{position:static;max-height:none}
         var num=function(k,d){var v=g(k);if(v===null||v==='')return d;var n=Number(String(v).replace(/[$,\s]/g,''));return isFinite(n)?n:d};
         var x={id:id,name:nm,category:g('category')==null?(kind==='pot'?'Pots':''):String(g('category')).trim(),genus:g('genus')==null?'':String(g('genus')),vendor:g('vendor')==null?'':String(g('vendor')),cost:num('cost',0),price:num('price',0),qty:Math.max(0,Math.round(num('qty',0))),reorderAt:num('reorderAt',1),reorderQty:num('reorderQty',10),onOrder:num('onOrder',0),
           onOrderHow:g('onOrderHow')==='inperson'?'inperson':'order',snoozedQty:num('snoozedQty',null),example:/^(y|yes|true|1)$/i.test(String(g('example')||'')),kind:kind,
-          bundled:/^(y|yes|true|1)$/i.test(String(g('bundled')||'')),soldQty:num('soldQty',0),soldRev:num('soldRev',0),soldCost:num('soldCost',0),snapSold:num('snapSold',null),snapQty:num('snapQty',null)};
+          bundled:/^(y|yes|true|1)$/i.test(String(g('bundled')||'')),soldQty:num('soldQty',0),soldRev:num('soldRev',0),soldCost:num('soldCost',0),snapSold:num('snapSold',null),snapQty:num('snapQty',null),photos:photoNums(g('photos'))};
         /* "In stock" is a formula; if a program saved it without working it out, work it out here the same way */
         if(map.qty!=null&&noVal[r]&&noVal[r][map.qty]&&x.snapQty!=null&&x.snapSold!=null)x.qty=Math.max(0,Math.round(x.snapQty-(x.soldQty-x.snapSold)));
         if(map.soldRev==null&&x.soldQty>0){x.soldRev=x.soldQty*x.price;x.soldCost=x.soldQty*x.cost}
@@ -2721,6 +2724,68 @@ body.sheetview .prompts{position:static;max-height:none}
     render();
   });
 
+
+  /* ---- plant photos for the website ----
+     Tap "📷 Photo" on a card, take or pick a photo. It is shrunk and re-drawn (which drops all hidden
+     data such as GPS location), numbered 000001, 000002, ... (every photo its own number, never reused)
+     and saved as "<number>.jpg" in the Dropbox folder "SP plant photos", which the website picks up.
+     The number is added to the plant's "Photos" column so the website knows which plant it belongs to.
+     Nothing is kept in the app. An existing photo file is never overwritten. */
+  var PHOTO_DIR='/SP plant photos';
+  var photoBusy=false;
+  function photoReady(){return !!(canWrite&&((typeof IS_DBX!=='undefined'&&IS_DBX&&typeof dbxLinked==='function'&&dbxLinked())||(window.cactusNative&&window.cactusNative.photoSave)))}
+  var photoIn=document.createElement('input');photoIn.type='file';photoIn.accept='image/*';photoIn.hidden=true;document.body.appendChild(photoIn);
+  var photoFor=null;
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('[data-act="photo"]');if(!b)return;
+    e.preventDefault();e.stopPropagation();
+    if(photoBusy){say('Still sending the last photo…',true);return}
+    if(!photoReady()){say('Photos need the spreadsheet open from Dropbox.',true);return}
+    photoFor=b.getAttribute('data-id');photoIn.value='';photoIn.click();
+  },true);
+  /* shrink to 2000px and re-draw as a plain JPEG: no GPS, no camera details, upright */
+  async function photoJpeg(file){
+    if(!file||!/^image\//i.test(file.type||'image/'))throw new Error('That is not a photo.');
+    if(file.size>60*1024*1024)throw new Error('That photo is too big.');
+    var bmp;try{bmp=await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){try{bmp=await createImageBitmap(file)}catch(e2){throw new Error('This photo type can’t be read here. Try taking it again, or save it as a JPG.')}}
+    var w=bmp.width,hh=bmp.height,s=Math.min(1,2000/Math.max(w,hh));if(!(w>0&&hh>0))throw new Error('That photo is empty.');
+    var c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*s));c.height=Math.max(1,Math.round(hh*s));
+    var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(bmp,0,0,c.width,c.height);if(bmp.close)bmp.close();
+    var blob=await new Promise(function(res){c.toBlob(res,'image/jpeg',0.86)});if(!blob)throw new Error('Could not make the photo.');
+    var b=new Uint8Array(await blob.arrayBuffer());if(b[0]!==0xFF||b[1]!==0xD8)throw new Error('Could not make the photo.');return b;
+  }
+  /* numbers already used: in the spreadsheet and in the photo folder */
+  async function photoUsed(){
+    var max=0;allItems.forEach(function(i){String(i.photos||'').replace(/\d{6}/g,function(n){max=Math.max(max,+n);return n})});
+    var names=[];
+    if(window.cactusNative&&window.cactusNative.photoList)names=await window.cactusNative.photoList();
+    else{try{var r=await dbxCall('api','files/list_folder',{path:PHOTO_DIR,limit:2000});var j=await r.json();names=(j.entries||[]).map(function(e){return e.name});
+      while(j.has_more){r=await dbxCall('api','files/list_folder/continue',{cursor:j.cursor});j=await r.json();names=names.concat((j.entries||[]).map(function(e){return e.name}))}}
+      catch(e){if(e&&e.code!=='notfound'&&!/not_found|not in Dropbox/i.test(String(e.message)))throw e}}
+    (names||[]).forEach(function(n){var m=String(n).match(/^(\d{6})\b/);if(m)max=Math.max(max,+m[1])});
+    return max;
+  }
+  async function photoPut(num,bytes){
+    var name=num+'.jpg';
+    if(window.cactusNative&&window.cactusNative.photoSave)return await window.cactusNative.photoSave(name,bytes);
+    try{await dbxCall('content','files/upload',{path:PHOTO_DIR+'/'+name,mode:{'.tag':'add'},autorename:false,mute:true},bytes,true)}
+    catch(e){if(e&&e.code==='conflict')return 'taken';throw e}
+  }
+  photoIn.addEventListener('change',async function(){
+    var f=photoIn.files&&photoIn.files[0],id=photoFor;photoFor=null;if(!f||!id)return;
+    var it=allItems.filter(function(i){return i.id===id})[0];if(!it){say('That plant is not in the list any more.',true);return}
+    photoBusy=true;say('Sending the photo of '+fullName(it)+'…');
+    try{
+      var bytes=await photoJpeg(f),n=await photoUsed(),num=null;
+      for(var t=0;t<30;t++){n++;if(n>999999)throw new Error('All photo numbers are used up.');var cand=String(n).padStart(6,'0');var r=await photoPut(cand,bytes);if(r!=='taken'){num=cand;break}}
+      if(!num)throw new Error('Could not find a free photo number. Try again.');
+      it=allItems.filter(function(i){return i.id===id})[0]||it;
+      var list=photoNums(String(it.photos||'')+', '+num);
+      await guard(function(){return ref(id).update({photos:list})});
+      say('Photo '+num+' saved for '+fullName(it)+'. It shows on the website within about 30 minutes.');
+    }catch(e){say('The photo was not sent: '+((e&&e.message)||'something went wrong')+'.',true)}
+    finally{photoBusy=false;photoIn.value=''}
+  });
 
   /* ---------- start: choose the spreadsheet ---------- */
   var IS_NATIVE=!!window.cactusNative;
