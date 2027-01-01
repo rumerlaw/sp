@@ -48,7 +48,9 @@
     applyCat();render();
   }
   /* Add a product: the Genus box is for plants only; it goes away in Pots, or when the name says pot / planter / saucer */
-  function genusBox(){var pot=side!=='plants'||guessCategory($('a-name').value)!=='Plants';$('a-genus-box').hidden=pot;if(pot)$('a-genus').value=''}
+  function genusBox(){var g=guessCategory($('a-name').value),pot=side!=='plants'||g!=='Plants';$('a-genus-box').hidden=pot;if(pot)$('a-genus').value='';
+    /* candles: a Size (oz) box, added to the name ("Lavender 8 oz") */
+    var cdl=side==='candles'||(side==='plants'&&g==='Candles');$('a-oz-box').hidden=!cdl;if(!cdl)$('a-oz').value=''}
   genusBox();$('a-name').addEventListener('input',genusBox);$('addform').addEventListener('reset',function(){setTimeout(genusBox,0)});
   $('sidebtns').addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-side]');if(b)setSide(b.getAttribute('data-side'))});
   [].forEach.call(document.querySelectorAll('[data-side]'),function(b){b.setAttribute('aria-pressed',b.getAttribute('data-side')===side?'true':'false')});

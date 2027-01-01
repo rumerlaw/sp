@@ -182,20 +182,15 @@
   });
   $('clear').addEventListener('click',function(){clearTimeout(pauseTimer);$('say').value='';$('confirm').innerHTML='';pending=null;say('')});
 
-  /* searching: nothing on the page moves. The list keeps its height while you search (so the page can't shrink and
-     throw you back to the top) and the search box stays exactly where it was on the screen, results right under it. */
+  /* searching: nothing on the page moves. The list keeps its full height while you search, so the page can't get
+     shorter and pull you up, and the app never scrolls by itself: the results fill in right under the search box. */
   var searchLock=0;
   function searchRender(){
-    var L=$('list'),qb=$('q'),before=qb.getBoundingClientRect().top;
-    if(query){if(!searchLock){searchLock=Math.max(L.offsetHeight,Math.round(window.innerHeight*1.2));L.style.minHeight=searchLock+'px'}}
+    var L=$('list');
+    if(query&&!searchLock){searchLock=Math.max(L.offsetHeight,window.innerHeight*2);L.style.minHeight=searchLock+'px'}
     searchAnchored=true;try{render()}finally{searchAnchored=false}
     if(!query){searchLock=0;L.style.minHeight=''}
-    var d=qb.getBoundingClientRect().top-before;if(Math.abs(d)>2)window.scrollBy(0,d);
-    /* if the box had scrolled off the screen, bring it back just below the top */
-    var vv=window.visualViewport,vh=vv?vv.height:window.innerHeight,vt=vv?vv.offsetTop:0;
-    var t=qb.getBoundingClientRect().top-vt;if(t<0||t>vh*0.5)window.scrollBy(0,t-12);
   }
-  $('q').addEventListener('focus',function(){setTimeout(function(){var vv=window.visualViewport,vh=vv?vv.height:window.innerHeight,vt=vv?vv.offsetTop:0,t=$('q').getBoundingClientRect().top-vt;if(t<0||t>vh*0.5)window.scrollBy(0,t-12)},350)});
   $('q').addEventListener('input',function(){query=$('q').value;$('q').classList.toggle('has',!!query);searchRender()});
   [].forEach.call(document.querySelectorAll('[data-view]'),function(b){
     b.addEventListener('click',function(){
@@ -212,7 +207,8 @@
     e.preventDefault();
     if(!db||!canWrite){say('You can see this list but not change it.',true);return}
     var sp=side!=='plants'?{name:String($('a-name').value||'').replace(/\s+/g,' ').trim().slice(0,80),sci:''}:splitName($('a-name').value);
-    var nm=title(sp.name);
+    var nm=ozName(title(sp.name));
+    var ozA=Number($('a-oz').value);if(!$('a-oz-box').hidden&&ozA>0&&ozA<1000&&!/\boz\b/i.test(nm))nm=nm+' '+(Math.round(ozA*10)/10)+' oz';
     if(!nm){say('Type a name first.',true);$('a-name').focus();return}
     var vA=String($('a-vendor').value||'').trim();
     var pA=Number($('a-price').value)||0;

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rMfkFFWoB2W1/Zx+4bgHim0WC7vKRVrq6FTeZclH1Z4=' 'sha256-hMcWFLkkeXAMJ/rajt0/h9Qy41zKe4+I/ARYrIza6wo=' 'sha256-ZLFSxtBiaIOLuoXHne28YY+Tic4fBsNukLKdNPvZS/s='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rMfkFFWoB2W1/Zx+4bgHim0WC7vKRVrq6FTeZclH1Z4=' 'sha256-Mh4XZrEzOBGuHVDiRJSG75NFiA9oT62fpPZtP98pCaw=' 'sha256-ZLFSxtBiaIOLuoXHne28YY+Tic4fBsNukLKdNPvZS/s='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#050806">
@@ -468,6 +468,7 @@ body.sheetview .prompts{position:static;max-height:none}
         <label class="f wide">Name<input id="a-name" type="text" placeholder="Golden Barrel, 6 inch pot, candle…"></label>
         <input id="a-cat" type="hidden" value=""><datalist id="catlist"></datalist>
         <label class="f" id="a-genus-box">Genus / type<input id="a-genus" type="text" placeholder="Filled in for plants"></label>
+        <label class="f" id="a-oz-box" hidden>Size (oz)<input id="a-oz" type="number" min="0" max="999" step="0.5" inputmode="decimal" placeholder="8"></label>
         <input id="a-vendor" type="hidden" value=""><datalist id="vendlist"></datalist>
         <label class="f">Cost each ($)<input id="a-cost" type="number" min="0" step="any" placeholder="6.00"></label>
         <label class="f">Sell price ($)<input id="a-price" type="number" min="0" step="any" placeholder="15.00"></label>
@@ -957,7 +958,9 @@ body.sheetview .prompts{position:static;max-height:none}
     applyCat();render();
   }
   /* Add a product: the Genus box is for plants only; it goes away in Pots, or when the name says pot / planter / saucer */
-  function genusBox(){var pot=side!=='plants'||guessCategory($('a-name').value)!=='Plants';$('a-genus-box').hidden=pot;if(pot)$('a-genus').value=''}
+  function genusBox(){var g=guessCategory($('a-name').value),pot=side!=='plants'||g!=='Plants';$('a-genus-box').hidden=pot;if(pot)$('a-genus').value='';
+    /* candles: a Size (oz) box, added to the name ("Lavender 8 oz") */
+    var cdl=side==='candles'||(side==='plants'&&g==='Candles');$('a-oz-box').hidden=!cdl;if(!cdl)$('a-oz').value=''}
   genusBox();$('a-name').addEventListener('input',genusBox);$('addform').addEventListener('reset',function(){setTimeout(genusBox,0)});
   $('sidebtns').addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-side]');if(b)setSide(b.getAttribute('data-side'))});
   [].forEach.call(document.querySelectorAll('[data-side]'),function(b){b.setAttribute('aria-pressed',b.getAttribute('data-side')===side?'true':'false')});
@@ -1366,10 +1369,12 @@ body.sheetview .prompts{position:static;max-height:none}
   var BUNDLE=/[,;.]?\s*(?:and\s+)?(?:(?:it|they)\s*(?:'?re|'?s|are|is)?\s+)?(?:sold|sell|selling|included|go|goes|come|comes|given|give)\s+(?:together\s+)?(?:with|in|along with)\s+(?:the\s+|my\s+|each\s+|every\s+)?(?:plants?|cacti|cactus(?:es)?)\b/i;
   /* marks a pot line from the Pots box; random each time the app opens, so typed text can never pretend to be one */
   var POTKEY='\u0001pot'+Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(12)),function(b){return (b+256).toString(16).slice(1)}).join('')+':';
+  /* "8 Oz" / "8oz" / "8 ounce" → "8 oz" */
+  function ozName(n){return String(n).replace(/(\d)\s*(?:oz|ounces?)\b\.?/gi,'$1 oz')}
   function potResult(r,typedOnPurpose){
     var nm=String(r.name||'').replace(/\s+/g,' ').trim();if(!nm)return {error:'Which pot? Type its name first, for example “terracotta 6 inch 10 2 6”.'};
     if(nm.length>80)return {error:'That pot name is too long (80 letters at most).'};
-    nm=title(nm);
+    nm=ozName(title(nm));
     var cat=SIDES[sideOfCat(r.category)]||'Pots',one=cat==='Candles'?'candle':'pot';
     var pots=allItems.filter(function(i){return sideOfCat(i.category)===sideOfCat(cat)}),ex=pots.filter(function(i){return plMatch(i.name,nm)})[0]||null;
     if(ex){var mt=sameLines(ex).filter(function(l){return sideOfCat(l.category)===sideOfCat(cat)&&(r.cost==null||Math.abs((l.cost||0)-r.cost)<0.005)&&(r.price==null||!(l.price>0)||Math.abs(l.price-r.price)<0.005)});
@@ -2500,20 +2505,15 @@ body.sheetview .prompts{position:static;max-height:none}
   });
   $('clear').addEventListener('click',function(){clearTimeout(pauseTimer);$('say').value='';$('confirm').innerHTML='';pending=null;say('')});
 
-  /* searching: nothing on the page moves. The list keeps its height while you search (so the page can't shrink and
-     throw you back to the top) and the search box stays exactly where it was on the screen, results right under it. */
+  /* searching: nothing on the page moves. The list keeps its full height while you search, so the page can't get
+     shorter and pull you up, and the app never scrolls by itself: the results fill in right under the search box. */
   var searchLock=0;
   function searchRender(){
-    var L=$('list'),qb=$('q'),before=qb.getBoundingClientRect().top;
-    if(query){if(!searchLock){searchLock=Math.max(L.offsetHeight,Math.round(window.innerHeight*1.2));L.style.minHeight=searchLock+'px'}}
+    var L=$('list');
+    if(query&&!searchLock){searchLock=Math.max(L.offsetHeight,window.innerHeight*2);L.style.minHeight=searchLock+'px'}
     searchAnchored=true;try{render()}finally{searchAnchored=false}
     if(!query){searchLock=0;L.style.minHeight=''}
-    var d=qb.getBoundingClientRect().top-before;if(Math.abs(d)>2)window.scrollBy(0,d);
-    /* if the box had scrolled off the screen, bring it back just below the top */
-    var vv=window.visualViewport,vh=vv?vv.height:window.innerHeight,vt=vv?vv.offsetTop:0;
-    var t=qb.getBoundingClientRect().top-vt;if(t<0||t>vh*0.5)window.scrollBy(0,t-12);
   }
-  $('q').addEventListener('focus',function(){setTimeout(function(){var vv=window.visualViewport,vh=vv?vv.height:window.innerHeight,vt=vv?vv.offsetTop:0,t=$('q').getBoundingClientRect().top-vt;if(t<0||t>vh*0.5)window.scrollBy(0,t-12)},350)});
   $('q').addEventListener('input',function(){query=$('q').value;$('q').classList.toggle('has',!!query);searchRender()});
   [].forEach.call(document.querySelectorAll('[data-view]'),function(b){
     b.addEventListener('click',function(){
@@ -2530,7 +2530,8 @@ body.sheetview .prompts{position:static;max-height:none}
     e.preventDefault();
     if(!db||!canWrite){say('You can see this list but not change it.',true);return}
     var sp=side!=='plants'?{name:String($('a-name').value||'').replace(/\s+/g,' ').trim().slice(0,80),sci:''}:splitName($('a-name').value);
-    var nm=title(sp.name);
+    var nm=ozName(title(sp.name));
+    var ozA=Number($('a-oz').value);if(!$('a-oz-box').hidden&&ozA>0&&ozA<1000&&!/\boz\b/i.test(nm))nm=nm+' '+(Math.round(ozA*10)/10)+' oz';
     if(!nm){say('Type a name first.',true);$('a-name').focus();return}
     var vA=String($('a-vendor').value||'').trim();
     var pA=Number($('a-price').value)||0;

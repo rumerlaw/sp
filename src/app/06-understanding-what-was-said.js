@@ -155,10 +155,12 @@
   var BUNDLE=/[,;.]?\s*(?:and\s+)?(?:(?:it|they)\s*(?:'?re|'?s|are|is)?\s+)?(?:sold|sell|selling|included|go|goes|come|comes|given|give)\s+(?:together\s+)?(?:with|in|along with)\s+(?:the\s+|my\s+|each\s+|every\s+)?(?:plants?|cacti|cactus(?:es)?)\b/i;
   /* marks a pot line from the Pots box; random each time the app opens, so typed text can never pretend to be one */
   var POTKEY='\u0001pot'+Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(12)),function(b){return (b+256).toString(16).slice(1)}).join('')+':';
+  /* "8 Oz" / "8oz" / "8 ounce" → "8 oz" */
+  function ozName(n){return String(n).replace(/(\d)\s*(?:oz|ounces?)\b\.?/gi,'$1 oz')}
   function potResult(r,typedOnPurpose){
     var nm=String(r.name||'').replace(/\s+/g,' ').trim();if(!nm)return {error:'Which pot? Type its name first, for example “terracotta 6 inch 10 2 6”.'};
     if(nm.length>80)return {error:'That pot name is too long (80 letters at most).'};
-    nm=title(nm);
+    nm=ozName(title(nm));
     var cat=SIDES[sideOfCat(r.category)]||'Pots',one=cat==='Candles'?'candle':'pot';
     var pots=allItems.filter(function(i){return sideOfCat(i.category)===sideOfCat(cat)}),ex=pots.filter(function(i){return plMatch(i.name,nm)})[0]||null;
     if(ex){var mt=sameLines(ex).filter(function(l){return sideOfCat(l.category)===sideOfCat(cat)&&(r.cost==null||Math.abs((l.cost||0)-r.cost)<0.005)&&(r.price==null||!(l.price>0)||Math.abs(l.price-r.price)<0.005)});
