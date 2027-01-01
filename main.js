@@ -133,6 +133,8 @@ function runSmokeTest(win) {
     check(await js("window.cactusNative.read(" + JSON.stringify(other) + ").then(function(){return false},function(){return true})"), 'a file you did not pick cannot be read');
     check(await js("fetch('https://example.com/').then(function(){return false},function(){return true})"), 'internet requests are blocked');
     const re = loaded(); wc.reload(); await re;
+    await until("!!document.querySelector('[data-side=candles]')", 'the main screen after reopening');
+    await js("document.querySelector('[data-side=candles]').click()");   /* candles have their own section */
     await until("/Candles/.test(document.getElementById('list').innerText)", 'the list after reopening');
     const txt = await js("document.getElementById('list').innerText");
     check(/\b4\b/.test(txt), 'reopened the spreadsheet and it shows 4 candles left');
