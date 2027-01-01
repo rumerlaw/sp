@@ -182,7 +182,17 @@
   });
   $('clear').addEventListener('click',function(){clearTimeout(pauseTimer);$('say').value='';$('confirm').innerHTML='';pending=null;say('')});
 
-  $('q').addEventListener('input',function(){query=$('q').value;$('q').classList.toggle('has',!!query);render()});
+  /* searching keeps the search box and the results in view (a shorter list used to pull the page up to the top) */
+  function keepSearchInView(){
+    var L=$('list');if(!L)return;
+    if(!query){L.style.minHeight='';return}
+    L.style.minHeight=Math.round(window.innerHeight*0.9)+'px';
+    var t=$('q').closest('.tools')||$('q'),p=document.querySelector('.prompts'),off=8;
+    if(p&&!p.hidden){var pr=p.getBoundingClientRect();if(pr.height&&pr.top<=1)off+=pr.bottom}
+    var y=t.getBoundingClientRect().top+window.scrollY-off;
+    if(Math.abs(window.scrollY-y)>4)window.scrollTo(0,Math.max(0,y));
+  }
+  $('q').addEventListener('input',function(){query=$('q').value;$('q').classList.toggle('has',!!query);render();keepSearchInView()});
   [].forEach.call(document.querySelectorAll('[data-view]'),function(b){
     b.addEventListener('click',function(){
       view=b.getAttribute('data-view');
