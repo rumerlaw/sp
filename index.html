@@ -473,7 +473,12 @@ body.sheetview .prompts{position:static;max-height:none}
 
     <div class="tools">
       <input id="q" type="search" placeholder="Search" aria-label="Search products">
-      <select id="sort" aria-label="Order the plants">
+        <div class="seg" role="group" aria-label="Plants, pots or candles" id="sidebtns">
+        <button class="btn small" type="button" data-side="plants" aria-pressed="true">Plants</button>
+        <button class="btn small" type="button" data-side="pots" aria-pressed="false">Pots</button>
+        <button class="btn small" type="button" data-side="candles" aria-pressed="false">Candles</button>
+      </div>
+    <select id="sort" aria-label="Order the plants">
         <option value="plants">Plants first</option>
         <option value="products">Products first</option>
         <option value="name">Name A–Z</option>
@@ -482,11 +487,6 @@ body.sheetview .prompts{position:static;max-height:none}
         <option value="low">Fewest in stock first</option>
         <option value="most">Most in stock first</option>
       </select>
-      <div class="seg" role="group" aria-label="Plants, pots or candles" id="sidebtns">
-        <button class="btn small" type="button" data-side="plants" aria-pressed="true">Plants</button>
-        <button class="btn small" type="button" data-side="pots" aria-pressed="false">Pots</button>
-        <button class="btn small" type="button" data-side="candles" aria-pressed="false">Candles</button>
-      </div>
       <div class="seg" role="group" aria-label="How to show the plants">
         <button class="btn small" type="button" data-view="cards" aria-pressed="true">Cards</button>
         <button class="btn small" type="button" data-view="sheet" aria-pressed="false">Spreadsheet</button>
