@@ -265,7 +265,8 @@
       (it.onOrder>0?'<button class="btn small" data-act="received" data-id="'+id+'"'+dis+'>'+(it.onOrderHow==='inperson'?'Picked up':'Order arrived')+'</button>':'')+
       '<button class="btn small" data-act="edit" data-id="'+id+'"'+dis+'>Edit</button>'+
       (photoReady()?'<button class="btn small" data-act="photo" data-id="'+id+'"'+dis+' title="Take or pick a photo for the website">📷 Photo</button>':'')+
-      (edit&&edit.id===it.id?'':delHtml(it));
+      (edit&&edit.id===it.id?'':delHtml(it))+
+      (photoNote[it.id]?'<p class="fine photonote'+(photoNote[it.id].bad?' err':'')+'" role="status">'+h(photoNote[it.id].t)+'</p>':'');
     var ed='';
     if(edit&&edit.id===it.id){
       var d=edit.draft;

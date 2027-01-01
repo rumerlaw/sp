@@ -347,3 +347,6 @@ body.sheetview .prompts{position:static;max-height:none}
 .sheet .qn,.sheet input.qn{width:74px;font-size:16.5px}
 .sheet tfoot td{font-size:16.5px;padding:11px 12px}
 .hidcell{font-size:16.5px}
+
+.photonote{flex-basis:100%;margin:6px 0 0;font-weight:600;color:var(--accent)}
+.photonote.err{color:#e0563b}
