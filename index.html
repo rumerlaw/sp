@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rMfkFFWoB2W1/Zx+4bgHim0WC7vKRVrq6FTeZclH1Z4=' 'sha256-N98t0JNK1wwTtfrmah+ny/6BxJj6kRvKTpfglT6htZQ=' 'sha256-ZLFSxtBiaIOLuoXHne28YY+Tic4fBsNukLKdNPvZS/s='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rMfkFFWoB2W1/Zx+4bgHim0WC7vKRVrq6FTeZclH1Z4=' 'sha256-hMcWFLkkeXAMJ/rajt0/h9Qy41zKe4+I/ARYrIza6wo=' 'sha256-ZLFSxtBiaIOLuoXHne28YY+Tic4fBsNukLKdNPvZS/s='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#050806">
@@ -972,6 +972,7 @@ body.sheetview .prompts{position:static;max-height:none}
   /* categories are hidden (Plants / Pots does the job), so no saved category filter applies */
   cat='all';
   /* keep your place: after a sale, a delete or any update, the product you were looking at stays where it was */
+  var searchAnchored=false;
   function placeMark(){
     var els=document.querySelectorAll('#list article[data-k], #list tr[data-row]');
     for(var i=0;i<els.length;i++){var r=els[i].getBoundingClientRect();if(r.bottom>0){
@@ -988,7 +989,8 @@ body.sheetview .prompts{position:static;max-height:none}
     }
   }
   function render(){
-    var mark=placeMark();
+    /* while searching the search box is the anchor instead (see searchRender), so a card is not chased up the page */
+    var mark=searchAnchored?null:placeMark();
     try{render0()}finally{placeRestore(mark)}
   }
   function render0(){
@@ -2504,12 +2506,14 @@ body.sheetview .prompts{position:static;max-height:none}
   function searchRender(){
     var L=$('list'),qb=$('q'),before=qb.getBoundingClientRect().top;
     if(query){if(!searchLock){searchLock=Math.max(L.offsetHeight,Math.round(window.innerHeight*1.2));L.style.minHeight=searchLock+'px'}}
-    render();
+    searchAnchored=true;try{render()}finally{searchAnchored=false}
     if(!query){searchLock=0;L.style.minHeight=''}
     var d=qb.getBoundingClientRect().top-before;if(Math.abs(d)>2)window.scrollBy(0,d);
     /* if the box had scrolled off the screen, bring it back just below the top */
-    var t=qb.getBoundingClientRect().top;if(t<0||t>window.innerHeight*0.6)window.scrollBy(0,t-12);
+    var vv=window.visualViewport,vh=vv?vv.height:window.innerHeight,vt=vv?vv.offsetTop:0;
+    var t=qb.getBoundingClientRect().top-vt;if(t<0||t>vh*0.5)window.scrollBy(0,t-12);
   }
+  $('q').addEventListener('focus',function(){setTimeout(function(){var vv=window.visualViewport,vh=vv?vv.height:window.innerHeight,vt=vv?vv.offsetTop:0,t=$('q').getBoundingClientRect().top-vt;if(t<0||t>vh*0.5)window.scrollBy(0,t-12)},350)});
   $('q').addEventListener('input',function(){query=$('q').value;$('q').classList.toggle('has',!!query);searchRender()});
   [].forEach.call(document.querySelectorAll('[data-view]'),function(b){
     b.addEventListener('click',function(){

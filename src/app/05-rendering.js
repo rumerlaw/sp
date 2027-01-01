@@ -63,6 +63,7 @@
   /* categories are hidden (Plants / Pots does the job), so no saved category filter applies */
   cat='all';
   /* keep your place: after a sale, a delete or any update, the product you were looking at stays where it was */
+  var searchAnchored=false;
   function placeMark(){
     var els=document.querySelectorAll('#list article[data-k], #list tr[data-row]');
     for(var i=0;i<els.length;i++){var r=els[i].getBoundingClientRect();if(r.bottom>0){
@@ -79,7 +80,8 @@
     }
   }
   function render(){
-    var mark=placeMark();
+    /* while searching the search box is the anchor instead (see searchRender), so a card is not chased up the page */
+    var mark=searchAnchored?null:placeMark();
     try{render0()}finally{placeRestore(mark)}
   }
   function render0(){

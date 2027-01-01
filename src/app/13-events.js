@@ -188,12 +188,14 @@
   function searchRender(){
     var L=$('list'),qb=$('q'),before=qb.getBoundingClientRect().top;
     if(query){if(!searchLock){searchLock=Math.max(L.offsetHeight,Math.round(window.innerHeight*1.2));L.style.minHeight=searchLock+'px'}}
-    render();
+    searchAnchored=true;try{render()}finally{searchAnchored=false}
     if(!query){searchLock=0;L.style.minHeight=''}
     var d=qb.getBoundingClientRect().top-before;if(Math.abs(d)>2)window.scrollBy(0,d);
     /* if the box had scrolled off the screen, bring it back just below the top */
-    var t=qb.getBoundingClientRect().top;if(t<0||t>window.innerHeight*0.6)window.scrollBy(0,t-12);
+    var vv=window.visualViewport,vh=vv?vv.height:window.innerHeight,vt=vv?vv.offsetTop:0;
+    var t=qb.getBoundingClientRect().top-vt;if(t<0||t>vh*0.5)window.scrollBy(0,t-12);
   }
+  $('q').addEventListener('focus',function(){setTimeout(function(){var vv=window.visualViewport,vh=vv?vv.height:window.innerHeight,vt=vv?vv.offsetTop:0,t=$('q').getBoundingClientRect().top-vt;if(t<0||t>vh*0.5)window.scrollBy(0,t-12)},350)});
   $('q').addEventListener('input',function(){query=$('q').value;$('q').classList.toggle('has',!!query);searchRender()});
   [].forEach.call(document.querySelectorAll('[data-view]'),function(b){
     b.addEventListener('click',function(){
