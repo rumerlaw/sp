@@ -14,9 +14,14 @@
         '<p class="fine">“Yes, I’ll get some” marks it as on order right away. When they come in, tap “Order arrived” on the card or in the spreadsheet. “I have it” adds them to your stock right away. Nothing is sent to a supplier.</p></section>';
   }
   /* Plants / Pots: each section shows only its own products */
-  var side='plants';try{if(localStorage.getItem('sp-side')==='pots')side='pots'}catch(e){}
-  function isPot(i){return catKey(i&&i.category)==='pot'}
-  function onSide(i){return side==='pots'?isPot(i):!isPot(i)}
+  /* Plants / Pots / Candles: each section shows only its own products */
+  var SIDES={plants:'Plants',pots:'Pots',candles:'Candles'};
+  var side='plants';try{var sv=localStorage.getItem('sp-side');if(sv==='pots'||sv==='candles')side=sv}catch(e){}
+  function sideOfCat(c){if(/^\s*candles?\s*$/i.test(String(c||'')))return 'candles';return catKey(c)==='pot'?'pots':'plants'}
+  function sideCat(){return SIDES[side]}
+  /* pots and candles: any name, no genus */
+  function isPot(i){return sideOfCat(i&&i.category)!=='plants'}
+  function onSide(i){return sideOfCat(i&&i.category)===side}
   function inCat(i){return onSide(i)&&(cat==='all'||catKey(i.category)===catKey(cat))}
   /* none left but has sales: off the stock list (it is on the "Sold out" sheet); its sales stay in Profit from sales.
      Buying more of it brings the same line back, with its sales history. */
@@ -25,7 +30,7 @@
     items=allItems.filter(function(i){return inCat(i)&&!isGone(i)});
   }
   function renderCats(){
-    var cs=knownCats().filter(function(c){return side==='pots'?catKey(c)==='pot':catKey(c)!=='pot'}).sort(function(a,b){return collate.compare(a,b)});
+    var cs=knownCats().filter(function(c){return sideOfCat(c)===side}).sort(function(a,b){return collate.compare(a,b)});
     if(cat!=='all'&&!cs.some(function(c){return catKey(c)===catKey(cat)}))cat='all';
     function n(c){var q=0;allItems.forEach(function(i){if(onSide(i)&&(c==='all'||catKey(i.category)===catKey(c)))q+=i.qty});return q}
     function low(c){return allItems.filter(function(i){return (c==='all'||catKey(i.category)===catKey(c))&&needsReorder(i)}).length}
@@ -34,7 +39,7 @@
     if($('cats').innerHTML!==html)$('cats').innerHTML=html;
   }
   function setSide(s){
-    side=s==='pots'?'pots':'plants';try{localStorage.setItem('sp-side',side)}catch(e){}
+    side=SIDES[s]?s:'plants';try{localStorage.setItem('sp-side',side)}catch(e){}
     cat='all';try{localStorage.setItem('cactus-cat','all')}catch(e){}
     [].forEach.call(document.querySelectorAll('[data-side]'),function(b){b.setAttribute('aria-pressed',b.getAttribute('data-side')===side?'true':'false')});
     genusBox();
@@ -43,7 +48,7 @@
     applyCat();render();
   }
   /* Add a product: the Genus box is for plants only; it goes away in Pots, or when the name says pot / planter / saucer */
-  function genusBox(){var pot=side==='pots'||guessCategory($('a-name').value)==='Pots';$('a-genus-box').hidden=pot;if(pot)$('a-genus').value=''}
+  function genusBox(){var pot=side!=='plants'||guessCategory($('a-name').value)!=='Plants';$('a-genus-box').hidden=pot;if(pot)$('a-genus').value=''}
   genusBox();$('a-name').addEventListener('input',genusBox);$('addform').addEventListener('reset',function(){setTimeout(genusBox,0)});
   $('sidebtns').addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-side]');if(b)setSide(b.getAttribute('data-side'))});
   [].forEach.call(document.querySelectorAll('[data-side]'),function(b){b.setAttribute('aria-pressed',b.getAttribute('data-side')===side?'true':'false')});

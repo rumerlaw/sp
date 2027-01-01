@@ -53,10 +53,10 @@
   var WORDN=NP({one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,a:1,an:1});
   function shownLine(l){l=String(l);if(l.indexOf(POTKEY)===0){try{return JSON.parse(l.slice(POTKEY.length)).line}catch(e){}}return l}
   function listLine(line){
-    if(side==='pots'){
+    if(side!=='plants'){
       var pl=String(line).replace(/[\u2018\u2019]/g,"'").replace(/[\u201C\u201D\u2033]/g,'"').match(/^\s*(.*?[a-z#"'].*?)\s+(\d{1,6})(?:\s+\$?(\d+(?:\.\d+)?))?(?:\s+\$?(\d+(?:\.\d+)?))?\s*$/i);
       if(pl&&!/^\s*[-+]\s*\d/.test(line)&&!/^(?:sold|sell|sale|bought|buy|got|add|added|set|change|update|make|delete|remove|lost|price|undo|show|search|find|how|what)\b/i.test(pl[1])&&!/\b(?:at|for|each|cost|costs|paid|price|priced|stock|sells?|selling|means|genus)\b/i.test(pl[1])){
-        return [POTKEY+JSON.stringify({line:String(line).trim(),name:pl[1].trim(),qty:parseInt(pl[2],10),cost:pl[3]!=null?parseFloat(pl[3]):null,price:pl[4]!=null?parseFloat(pl[4]):null})];
+        return [POTKEY+JSON.stringify({side:side,line:String(line).trim(),name:pl[1].trim(),qty:parseInt(pl[2],10),cost:pl[3]!=null?parseFloat(pl[3]):null,price:pl[4]!=null?parseFloat(pl[4]):null})];
       }
     }
     var nw=String(line).match(/^\s*(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s+(.*\d.*)$/i);
@@ -197,7 +197,7 @@
   $('addform').addEventListener('submit',async function(e){
     e.preventDefault();
     if(!db||!canWrite){say('You can see this list but not change it.',true);return}
-    var sp=side==='pots'?{name:String($('a-name').value||'').replace(/\s+/g,' ').trim().slice(0,80),sci:''}:splitName($('a-name').value);
+    var sp=side!=='plants'?{name:String($('a-name').value||'').replace(/\s+/g,' ').trim().slice(0,80),sci:''}:splitName($('a-name').value);
     var nm=title(sp.name);
     if(!nm){say('Type a name first.',true);$('a-name').focus();return}
     var vA=String($('a-vendor').value||'').trim();
@@ -205,8 +205,8 @@
     if(allItems.some(function(i){var pn=plantName(nm,gA,$('a-cat').value||guessCategory(nm,gA));return norm(fullName(i))===norm(fullName(pn))&&Math.abs((i.cost||0)-(Number($('a-cost').value)||0))<0.005&&vnorm(i.vendor)===vnorm(vA)&&(!pA||!(i.price>0)||Math.abs(i.price-pA)<0.005)})){say('“'+nm+'” with that cost and price'+(vA?' from '+vA:'')+' is already in the list. Use Add on its card, or say “got 5 '+nm.toLowerCase()+'”. A different vendor, cost or sell price makes a separate line.',true);return}
     var N=function(v){return Math.max(0,Number(v)||0)};
     var ra=$('a-ra').value===''?1:Math.round(N($('a-ra').value));
-    var gA=side==='pots'?'':(genusText($('a-genus').value||sp.sci)||guessGenus(nm));
-    var doc={name:nm,category:side==='pots'?'Pots':(String($('a-cat').value||'').trim()||guessCategory(nm,gA)),genus:gA,vendor:vA,cost:N($('a-cost').value),price:N($('a-price').value),qty:Math.round(N($('a-qty').value)),reorderAt:ra,reorderQty:1,onOrder:0,snoozedQty:null};
+    var gA=side!=='plants'?'':(genusText($('a-genus').value||sp.sci)||guessGenus(nm));
+    var doc={name:nm,category:side!=='plants'?sideCat():(String($('a-cat').value||'').trim()||guessCategory(nm,gA)),genus:gA,vendor:vA,cost:N($('a-cost').value),price:N($('a-price').value),qty:Math.round(N($('a-qty').value)),reorderAt:ra,reorderQty:1,onOrder:0,snoozedQty:null};
     if(await guard(function(){return ref(freshId(nm)).set(doc)})){
       say('Saved. '+nm+' added with '+doc.qty+' in stock.');
       $('addform').reset();$('a-ra').value='1';$('a-name').focus();

@@ -11,7 +11,7 @@
     /* Grey Ghost is Euphorbia lactea 'Grey Ghost' */
     if(/^gr[ae]y\s+ghost\b/i.test(n)&&(!g||/^euphorbia$/i.test(g)))return {name:'Lactea '+n.replace(/^gr[ae]y\s+ghost/i,function(m){return m.replace(/\b[a-z]/g,function(c){return c.toUpperCase()})}),genus:'Euphorbia'};
     if(!/\s/.test(n)&&n&&(!cat||catKey(cat)==='plant')){var nl=n.toLowerCase(),nv=[nl,nl.replace(/s$/,''),nl.replace(/es$/,'')];if(g&&nv.indexOf(norm(g))>=0)return {name:n,genus:g};if(!g){var nh=nv.filter(function(x){return GENSET[x]})[0];if(nh)return {name:n,genus:capG(nh)}}}
-    if(cat&&catKey(cat)==='pot')return {name:n,genus:''};
+    if(cat&&(catKey(cat)==='pot'||/^\s*candles?\s*$/i.test(String(cat))))return {name:n,genus:''};
     if(cat&&catKey(cat)!=='plant')return {name:n,genus:g};
     n=expandShort(n).replace(/\bmonstros[ae]?\b/ig,'Monstrose');
     var desc=[];n=n.replace(DESC_RE,function(d){var t=descTitle(d);if(desc.indexOf(t)<0)desc.push(t);return ' '}).replace(/\s+/g,' ').trim();

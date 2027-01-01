@@ -159,19 +159,20 @@
     var nm=String(r.name||'').replace(/\s+/g,' ').trim();if(!nm)return {error:'Which pot? Type its name first, for example “terracotta 6 inch 10 2 6”.'};
     if(nm.length>80)return {error:'That pot name is too long (80 letters at most).'};
     nm=title(nm);
-    var pots=allItems.filter(isPot),ex=pots.filter(function(i){return plMatch(i.name,nm)})[0]||null;
-    if(ex){var mt=sameLines(ex).filter(function(l){return isPot(l)&&(r.cost==null||Math.abs((l.cost||0)-r.cost)<0.005)&&(r.price==null||!(l.price>0)||Math.abs(l.price-r.price)<0.005)});
-      if(mt.length){var it=mt.filter(function(l){return l.qty>0})[0]||mt[0];return {kind:'restock',item:it,qty:r.qty,cost:r.cost,price:r.price,genus:null,vendor:null,text:'Add '+r.qty+' '+it.name+' (pot). Stock goes from '+it.qty+' to '+(it.qty+r.qty)+'.'}}
+    var cat=SIDES[sideOfCat(r.category)]||'Pots',one=cat==='Candles'?'candle':'pot';
+    var pots=allItems.filter(function(i){return sideOfCat(i.category)===sideOfCat(cat)}),ex=pots.filter(function(i){return plMatch(i.name,nm)})[0]||null;
+    if(ex){var mt=sameLines(ex).filter(function(l){return sideOfCat(l.category)===sideOfCat(cat)&&(r.cost==null||Math.abs((l.cost||0)-r.cost)<0.005)&&(r.price==null||!(l.price>0)||Math.abs(l.price-r.price)<0.005)});
+      if(mt.length){var it=mt.filter(function(l){return l.qty>0})[0]||mt[0];return {kind:'restock',item:it,qty:r.qty,cost:r.cost,price:r.price,genus:null,vendor:null,text:'Add '+r.qty+' '+it.name+' ('+one+'). Stock goes from '+it.qty+' to '+(it.qty+r.qty)+'.'}}
       nm=ex.name}
     var note=(r.cost==null||r.price==null)?' No price heard for one or both, so they start at $0.00. You can set them in the spreadsheet or with Edit.':'';
-    return {kind:'new',costTotal:r.costTotal!=null?r.costTotal:null,name:nm,genus:'',category:'Pots',vendor:'',qty:r.qty,cost:r.cost||0,price:r.price||0,
-      text:(ex?'New separate line: ':'New pot: ')+nm+', '+r.qty+' in stock, cost '+money(r.cost||0)+' each'+(r.costTotal!=null?' ('+money(r.costTotal)+' for all '+r.qty+')':'')+', sells '+money(r.price||0)+' each.'+note};
+    return {kind:'new',costTotal:r.costTotal!=null?r.costTotal:null,name:nm,genus:'',category:cat,vendor:'',qty:r.qty,cost:r.cost||0,price:r.price||0,
+      text:(ex?'New separate line: ':'New '+one+': ')+nm+', '+r.qty+' in stock, cost '+money(r.cost||0)+' each'+(r.costTotal!=null?' ('+money(r.costTotal)+' for all '+r.qty+')':'')+', sells '+money(r.price||0)+' each.'+note};
   }
   async function interpret(text,spoken){
     /* a pot typed in the Pots section: the name exactly as typed */
     if(String(text).indexOf(POTKEY)===0){var pd;try{pd=JSON.parse(String(text).slice(POTKEY.length))}catch(e){return {error:'I could not read that line.'}}
       if(!pd||typeof pd.name!=='string'||!(pd.qty>0)||pd.qty>100000)return {error:'Use a number above 0 for how many.'};
-      return potResult({name:pd.name,qty:pd.qty,cost:pd.cost,price:pd.price,category:'Pots'},true)}
+      return potResult({name:pd.name,qty:pd.qty,cost:pd.cost,price:pd.price,category:SIDES[pd.side]||'Pots'},true)}
     /* teach a genus: "black mamba genus sansevieria", "set black mamba genus to sansevieria", "black mamba is a sansevieria".
        Every line with that plant (any size) gets it, and plants typed later with that name pick it up from the list. */
     var gm=String(text).trim().match(/^(?:set\s+|change\s+)?(?:the\s+)?(.+?)(?:'s)?\s+(?:genus\s+(?:to\s+|is\s+|as\s+|=\s*)?|is\s+(?:an?\s+)?)([a-z][a-z-]{2,})\s*$/i);
@@ -301,7 +302,9 @@
   }
   function addResult(r,typedOnPurpose){
     /* pots: any name is fine, the category is Pots, no genus */
-    if(r&&(r.category==='Pots'||side==='pots'||(!r.category&&guessCategory(r.name)==='Pots')))return potResult(r,typedOnPurpose);
+    if(r&&!r.category&&side!=='plants')r.category=sideCat();
+    if(r&&!r.category&&guessCategory(r.name)!=='Plants')r.category=guessCategory(r.name);
+    if(r&&sideOfCat(r.category)!=='plants')return potResult(r,typedOnPurpose);
     if(r.name&&/^gr[ae]y\s+ghost\b/i.test(String(r.name).trim()))r=Object.assign({},r,{name:'Lactea '+String(r.name).trim()});
     var orig=r.name,sn=splitName(r.name);
     r=Object.assign({},r,{name:sn.name,genus:r.genus||sn.sci||guessGenus(sn.name)||null});

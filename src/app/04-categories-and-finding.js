@@ -3,6 +3,7 @@
   function knownCats(){var seen=Object.create(null),out=[];allItems.forEach(function(i){var c=String(i.category||'').trim();if(c&&!seen[catKey(c)]){seen[catKey(c)]=1;out.push(c)}});return out}
   var PRODUCT_CATS=[
     [/^(pots?|planters?|containers?|saucers?)$/,'Pots'],
+    [/^candles?$/,'Candles'],
     [/^(candles?|tealights?|votives?|wax|melts?)$/,'Candles'],
     [/^(wines?|merlot|cabernet|chardonnay|pinot|riesling|rose|rosé|prosecco|champagne|moscato|malbec|sauvignon|zinfandel|sangria)$/,'Wine'],
     [/^(beers?|ales?|lagers?|ipas?|ciders?|stouts?|seltzers?)$/,'Beer'],
@@ -21,7 +22,7 @@
     [/^(seeds?|bulbs?)$/,'Seeds']];
   /* everything sold here is a plant: new products go in Plants unless you name a category yourself */
   /* plants, unless the name says pot / planter / saucer (in the Pots section everything new is a pot) */
-  function guessCategory(name,genus){return /\b(?:pots?|planters?|saucers?)\b/i.test(String(name||''))?'Pots':'Plants'}
+  function guessCategory(name,genus){var n=String(name||'');return /\bcandles?\b/i.test(n)?'Candles':/\b(?:pots?|planters?|saucers?)\b/i.test(n)?'Pots':'Plants'}
   function guessCategoryOld(name,genus){
     var t=String(name||'').toLowerCase(),words=t.replace(/[^a-z\- ]+/g,' ').trim().split(/\s+/).filter(Boolean);
     /* an existing category named in the product's name wins */
