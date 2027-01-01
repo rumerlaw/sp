@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-VJNqUqtM7yc4mnRxdzyRoqJro6R1VLHoKTHdrEvtbAk=' 'sha256-rMfkFFWoB2W1/Zx+4bgHim0WC7vKRVrq6FTeZclH1Z4=' 'sha256-+Kf9N6eXjGfOKvFpKDISyObMXqyfpwHlaeqKdiOdZT0=' 'sha256-IS+Nz+JZI/Hzgs+tSI3YVwMRGaXauzsRfRU6amfJLKA='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-VJNqUqtM7yc4mnRxdzyRoqJro6R1VLHoKTHdrEvtbAk=' 'sha256-rMfkFFWoB2W1/Zx+4bgHim0WC7vKRVrq6FTeZclH1Z4=' 'sha256-93DFov2IsnD5iWxA5mXipqC/6WjLEbrknZRr1f6MeDU=' 'sha256-IS+Nz+JZI/Hzgs+tSI3YVwMRGaXauzsRfRU6amfJLKA='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#050806">
@@ -942,13 +942,14 @@ body.sheetview .prompts{position:static;max-height:none}
     side=s==='pots'?'pots':'plants';try{localStorage.setItem('sp-side',side)}catch(e){}
     cat='all';try{localStorage.setItem('cactus-cat','all')}catch(e){}
     [].forEach.call(document.querySelectorAll('[data-side]'),function(b){b.setAttribute('aria-pressed',b.getAttribute('data-side')===side?'true':'false')});
-    $('a-genus-box').hidden=side==='pots';
+    genusBox();
     edit=null;delAsk=null;pending=null;rc=null;
     if(typeof syncMode==='function')syncMode();
     applyCat();render();
   }
-  /* Add a product: the Genus box is for plants only */
-  $('a-genus-box').hidden=side==='pots';
+  /* Add a product: the Genus box is for plants only; it goes away in Pots, or when the name says pot / planter / saucer */
+  function genusBox(){var pot=side==='pots'||guessCategory($('a-name').value)==='Pots';$('a-genus-box').hidden=pot;if(pot)$('a-genus').value=''}
+  genusBox();$('a-name').addEventListener('input',genusBox);$('addform').addEventListener('reset',function(){setTimeout(genusBox,0)});
   $('sidebtns').addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-side]');if(b)setSide(b.getAttribute('data-side'))});
   [].forEach.call(document.querySelectorAll('[data-side]'),function(b){b.setAttribute('aria-pressed',b.getAttribute('data-side')===side?'true':'false')});
   function setCat(c){

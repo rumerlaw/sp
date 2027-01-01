@@ -37,13 +37,14 @@
     side=s==='pots'?'pots':'plants';try{localStorage.setItem('sp-side',side)}catch(e){}
     cat='all';try{localStorage.setItem('cactus-cat','all')}catch(e){}
     [].forEach.call(document.querySelectorAll('[data-side]'),function(b){b.setAttribute('aria-pressed',b.getAttribute('data-side')===side?'true':'false')});
-    $('a-genus-box').hidden=side==='pots';
+    genusBox();
     edit=null;delAsk=null;pending=null;rc=null;
     if(typeof syncMode==='function')syncMode();
     applyCat();render();
   }
-  /* Add a product: the Genus box is for plants only */
-  $('a-genus-box').hidden=side==='pots';
+  /* Add a product: the Genus box is for plants only; it goes away in Pots, or when the name says pot / planter / saucer */
+  function genusBox(){var pot=side==='pots'||guessCategory($('a-name').value)==='Pots';$('a-genus-box').hidden=pot;if(pot)$('a-genus').value=''}
+  genusBox();$('a-name').addEventListener('input',genusBox);$('addform').addEventListener('reset',function(){setTimeout(genusBox,0)});
   $('sidebtns').addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-side]');if(b)setSide(b.getAttribute('data-side'))});
   [].forEach.call(document.querySelectorAll('[data-side]'),function(b){b.setAttribute('aria-pressed',b.getAttribute('data-side')===side?'true':'false')});
   function setCat(c){
