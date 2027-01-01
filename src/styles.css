@@ -350,3 +350,6 @@ body.sheetview .prompts{position:static;max-height:none}
 
 .photonote{flex-basis:100%;margin:6px 0 0;font-weight:600;color:var(--accent)}
 .photonote.err{color:#e0563b}
+.photolist{flex-basis:100%;margin:6px 0 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.photolist .pnum{display:inline-flex;gap:4px;align-items:center}
+.photolist .btn{padding:2px 8px;min-height:0}

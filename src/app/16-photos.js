@@ -61,9 +61,21 @@
       for(var t=0;t<30;t++){n++;if(n>999999)throw new Error('All photo numbers are used up.');var cand=String(n).padStart(6,'0');var r=await photoPut(cand,bytes);if(r!=='taken'){num=cand;where=r;break}}
       if(!num)throw new Error('Could not find a free photo number. Try again.');
       it=allItems.filter(function(i){return i.id===id})[0]||it;
-      var list=photoNums(String(it.photos||'')+', '+num);
+      var list=photoNums(num+', '+String(it.photos||''));
       await guard(function(){return ref(id).update({photos:list})});
       photoSay(id,'✓ Photo '+num+' saved'+(where&&where!=='ok'?' in '+where.replace(/\//g,' › '):'')+'. It shows on the website within about 30 minutes.');
     }catch(e){photoSay(id,'The photo was not sent: '+((e&&e.message)||String(e)||'something went wrong'),true)}
     finally{photoBusy=false;photoIn.value=''}
   });
+  /* the photo numbers on a card, each with a button to take it off the website (the file stays in Dropbox) */
+  function photoListHtml(it){
+    var ns=String(it.photos||'').match(/\d{6}/g);if(!ns||!photoReady())return '';
+    return '<p class="fine photolist">On the website: '+ns.map(function(n,i){return '<span class="pnum">'+h(n)+(i===0&&ns.length>1?' (main)':'')+' <button class="btn small" type="button" data-photo-off="'+h(n)+'" data-id="'+h(it.id)+'" aria-label="Take photo '+h(n)+' off the website">✕</button></span>'}).join(' ')+'</p>';
+  }
+  document.addEventListener('click',async function(e){
+    var b=e.target.closest&&e.target.closest('[data-photo-off]');if(!b)return;
+    e.preventDefault();e.stopPropagation();
+    var id=b.getAttribute('data-id'),n=b.getAttribute('data-photo-off'),it=allItems.filter(function(i){return i.id===id})[0];if(!it||!/^\d{6}$/.test(n))return;
+    var left=String(it.photos||'').match(/\d{6}/g)||[];left=left.filter(function(x){return x!==n});
+    if(await guard(function(){return ref(id).update({photos:left.join(', ')})}))photoSay(id,'Photo '+n+' will come off the website at the next update. (It stays in your Dropbox.)');
+  },true);

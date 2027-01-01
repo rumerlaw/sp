@@ -182,17 +182,19 @@
   });
   $('clear').addEventListener('click',function(){clearTimeout(pauseTimer);$('say').value='';$('confirm').innerHTML='';pending=null;say('')});
 
-  /* searching keeps the search box and the results in view (a shorter list used to pull the page up to the top) */
-  function keepSearchInView(){
-    var L=$('list');if(!L)return;
-    if(!query){L.style.minHeight='';return}
-    L.style.minHeight=Math.round(window.innerHeight*0.9)+'px';
-    var t=$('q').closest('.tools')||$('q'),p=document.querySelector('.prompts'),off=8;
-    if(p&&!p.hidden){var pr=p.getBoundingClientRect();if(pr.height&&pr.top<=1)off+=pr.bottom}
-    var y=t.getBoundingClientRect().top+window.scrollY-off;
-    if(Math.abs(window.scrollY-y)>4)window.scrollTo(0,Math.max(0,y));
+  /* searching: nothing on the page moves. The list keeps its height while you search (so the page can't shrink and
+     throw you back to the top) and the search box stays exactly where it was on the screen, results right under it. */
+  var searchLock=0;
+  function searchRender(){
+    var L=$('list'),qb=$('q'),before=qb.getBoundingClientRect().top;
+    if(query){if(!searchLock){searchLock=Math.max(L.offsetHeight,Math.round(window.innerHeight*1.2));L.style.minHeight=searchLock+'px'}}
+    render();
+    if(!query){searchLock=0;L.style.minHeight=''}
+    var d=qb.getBoundingClientRect().top-before;if(Math.abs(d)>2)window.scrollBy(0,d);
+    /* if the box had scrolled off the screen, bring it back just below the top */
+    var t=qb.getBoundingClientRect().top;if(t<0||t>window.innerHeight*0.6)window.scrollBy(0,t-12);
   }
-  $('q').addEventListener('input',function(){query=$('q').value;$('q').classList.toggle('has',!!query);render();keepSearchInView()});
+  $('q').addEventListener('input',function(){query=$('q').value;$('q').classList.toggle('has',!!query);searchRender()});
   [].forEach.call(document.querySelectorAll('[data-view]'),function(b){
     b.addEventListener('click',function(){
       view=b.getAttribute('data-view');
