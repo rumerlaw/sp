@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rMfkFFWoB2W1/Zx+4bgHim0WC7vKRVrq6FTeZclH1Z4=' 'sha256-Mh4XZrEzOBGuHVDiRJSG75NFiA9oT62fpPZtP98pCaw=' 'sha256-ZLFSxtBiaIOLuoXHne28YY+Tic4fBsNukLKdNPvZS/s='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rMfkFFWoB2W1/Zx+4bgHim0WC7vKRVrq6FTeZclH1Z4=' 'sha256-ZOFUNcAq7B3MtAT+4rKa+hbFO/Ym49YiFpMZ+s78lLw=' 'sha256-ZLFSxtBiaIOLuoXHne28YY+Tic4fBsNukLKdNPvZS/s='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#050806">
@@ -1178,10 +1178,10 @@ body.sheetview .prompts{position:static;max-height:none}
     var acts=qctl(it)+
       (it.onOrder>0?'<button class="btn small" data-act="received" data-id="'+id+'"'+dis+'>'+(it.onOrderHow==='inperson'?'Picked up':'Order arrived')+'</button>':'')+
       '<button class="btn small" data-act="edit" data-id="'+id+'"'+dis+'>Edit</button>'+
-      (photoReady()?'<button class="btn small" data-act="photo" data-id="'+id+'"'+dis+' title="Take or pick a photo for the website">📷 Photo</button>':'')+
+      (photoReady()?'<button class="btn small" data-act="photo" data-id="'+id+'"'+dis+' title="Take or pick a photo for the website">📷 Photo</button><button class="btn small" data-act="spin" data-id="'+id+'"'+dis+' title="Film the plant turning, for a 360° view on the website">🎥 360</button>':'')+
       (edit&&edit.id===it.id?'':delHtml(it))+
       photoListHtml(it)+
-      (photoNote[it.id]?'<p class="fine photonote'+(photoNote[it.id].bad?' err':'')+'" role="status">'+h(photoNote[it.id].t)+'</p>':'');
+      (photoNote[it.id]?'<p class="fine photonote'+(photoNote[it.id].bad?' err':'')+'" role="status">'+(photoNote[it.id].html||h(photoNote[it.id].t))+'</p>':'');
     var ed='';
     if(edit&&edit.id===it.id){
       var d=edit.draft;
@@ -1606,7 +1606,7 @@ body.sheetview .prompts{position:static;max-height:none}
   }
   /* ---- spreadsheet file <-> list of items ---- */
   /* a plant's photo numbers: only six-digit numbers are kept, anything else in that cell is dropped */
-  function photoNums(v){var seen=Object.create(null),out=[];(String(v==null?'':v).match(/\b\d{6}\b/g)||[]).forEach(function(n){if(!seen[n]){seen[n]=1;out.push(n)}});return out.slice(0,50).join(', ')}
+  function photoNums(v){var seen=Object.create(null),out=[];(String(v==null?'':v).match(/(?:360:)?\b\d{6}\b/g)||[]).forEach(function(n){var k=n.slice(-6);if(!seen[k]){seen[k]=1;out.push(n)}});return out.slice(0,50).join(', ')}
   var COLS=[['genus','Genus / type'],['name','Name'],['category','Category'],['cost','Cost each'],['price','Sell price'],['qty','In stock'],['reorderAt','Remind at'],['reorderQty','Usual reorder'],['soldQty','Sold so far'],['_pm','Profit from sold'],['_vc','Value at cost'],['_vs','Value at sale'],['_pf','Profit if sold'],['vendor','Vendor'],['soldRev','Sales total (do not edit)'],['soldCost','Cost of sold (do not edit)'],['onOrder','On order'],['id','ID (do not edit)'],['onOrderHow','Order how'],['snoozedQty','Snoozed at'],['example','Example'],['snapSold','Sold (app, do not edit)'],['snapQty','In stock (app, do not edit)'],['photos','Photos']];
   var NVIS=13;function CL(k){for(var i=0;i<COLS.length;i++)if(COLS[i][0]===k)return colL(i);return 'A'}
   function colL(i){var s='';i++;while(i>0){var m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s}
@@ -2807,8 +2807,8 @@ body.sheetview .prompts{position:static;max-height:none}
     (names||[]).forEach(function(n){var m=String(n).match(/^(\d{6})\b/);if(m)max=Math.max(max,+m[1])});
     return max;
   }
-  async function photoPut(num,bytes){
-    var name=num+'.jpg';
+  async function photoPut(num,bytes){return photoPutNamed(num+'.jpg',bytes)}
+  async function photoPutNamed(name,bytes){
     if(window.cactusNative&&window.cactusNative.photoSave)return await window.cactusNative.photoSave(name,bytes);
     var r;try{r=await dbxCall('content','files/upload',{path:PHOTO_DIR+'/'+name,mode:{'.tag':'add'},autorename:false,mute:true},bytes,true)}
     catch(e){if(e&&e.code==='conflict')return 'taken';throw e}
@@ -2831,16 +2831,83 @@ body.sheetview .prompts{position:static;max-height:none}
   });
   /* the photo numbers on a card, each with a button to take it off the website (the file stays in Dropbox) */
   function photoListHtml(it){
-    var ns=String(it.photos||'').match(/\d{6}/g);if(!ns||!photoReady())return '';
-    return '<p class="fine photolist">On the website: '+ns.map(function(n,i){return '<span class="pnum">'+h(n)+(i===0&&ns.length>1?' (main)':'')+' <button class="btn small" type="button" data-photo-off="'+h(n)+'" data-id="'+h(it.id)+'" aria-label="Take photo '+h(n)+' off the website">✕</button></span>'}).join(' ')+'</p>';
+    var ts=String(it.photos||'').match(/(?:360:)?\b\d{6}\b/g);if(!ts||!photoReady())return '';
+    var firstPhoto=ts.filter(function(t){return t.indexOf('360:')<0})[0];
+    return '<p class="fine photolist">On the website: '+ts.map(function(t){var n=t.slice(-6),sp=t.indexOf('360:')===0;return '<span class="pnum">'+(sp?'360° ':'')+h(n)+(!sp&&t===firstPhoto&&ts.length>1?' (main)':'')+' <button class="btn small" type="button" data-photo-off="'+h(n)+'" data-id="'+h(it.id)+'" aria-label="Take photo '+h(n)+' off the website">✕</button></span>'}).join(' ')+'</p>';
   }
   document.addEventListener('click',async function(e){
     var b=e.target.closest&&e.target.closest('[data-photo-off]');if(!b)return;
     e.preventDefault();e.stopPropagation();
     var id=b.getAttribute('data-id'),n=b.getAttribute('data-photo-off'),it=allItems.filter(function(i){return i.id===id})[0];if(!it||!/^\d{6}$/.test(n))return;
-    var left=String(it.photos||'').match(/\d{6}/g)||[];left=left.filter(function(x){return x!==n});
+    var left=String(it.photos||'').match(/(?:360:)?\b\d{6}\b/g)||[];left=left.filter(function(x){return x.slice(-6)!==n});
     if(await guard(function(){return ref(id).update({photos:left.join(', ')})}))photoSay(id,'Photo '+n+' will come off the website at the next update. (It stays in your Dropbox.)');
   },true);
+
+  /* ---- 360° view: film the plant turning (a turntable is easiest), the app takes 24 still frames from the
+     video (48 for two turns: level, then a little higher, which lets customers tilt it), puts them together
+     into one picture and sends only that to Dropbox as "<number> spin 24x1.jpg". The video itself is never sent
+     or kept. The website cuts the plant out of every frame and lets customers drag to turn it. */
+  var SPIN_N=24,spinFor=null,spinRings=1;
+  var spinIn=document.createElement('input');spinIn.type='file';spinIn.accept='video/*';spinIn.hidden=true;
+  if(!window.cactusNative)spinIn.setAttribute('capture','environment');document.body.appendChild(spinIn);
+  var spinAsk=Object.create(null);
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('[data-act="spin"],[data-spin-go]');if(!b)return;
+    e.preventDefault();e.stopPropagation();
+    var id=b.getAttribute('data-id');
+    if(photoBusy){photoSay(id,'Still sending the last photo…',true);return}
+    if(!photoReady()){photoSay(id,'360° needs the spreadsheet open from Dropbox.',true);return}
+    if(b.hasAttribute('data-spin-go')){spinRings=b.getAttribute('data-spin-go')==='2'?2:1;delete spinAsk[id];spinFor=id;spinIn.value='';spinIn.click();try{render()}catch(x){}return}
+    spinAsk[id]=1;photoNote[id]={t:'',bad:false,html:'<span class="spinask">Film the plant turning one full time, hands out of the picture (a turntable is easiest). '+
+      '<button class="btn small" type="button" data-spin-go="1" data-id="'+h(id)+'">One turn</button> '+
+      '<button class="btn small" type="button" data-spin-go="2" data-id="'+h(id)+'">Two turns: level, then a bit higher (lets customers tilt it)</button></span>'};
+    try{render()}catch(x){}
+  },true);
+  function spinFrames(file,rings){
+    return new Promise(function(res,rej){
+      var v=document.createElement('video'),u=URL.createObjectURL(file),done=false;
+      v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';
+      var fail=function(m){if(done)return;done=true;URL.revokeObjectURL(u);rej(new Error(m))};
+      v.onerror=function(){fail('This video can’t be read here. Try filming it again.')};
+      v.onloadeddata=async function(){
+        try{
+          var d=v.duration;if(!(d>1.5))return fail('The video is too short. Film one slow, full turn (about 10 seconds).');
+          if(d>120)return fail('The video is too long. Film one slow turn (about 10 seconds).');
+          var W0=v.videoWidth,H0=v.videoHeight;if(!W0||!H0)return fail('This video can’t be read here.');
+          var sc=Math.min(1,640/Math.max(W0,H0)),fw=Math.round(W0*sc),fh=Math.round(H0*sc),total=SPIN_N*rings;
+          var c=document.createElement('canvas');c.width=fw*6;c.height=fh*Math.ceil(total/6);var x=c.getContext('2d');
+          for(var i=0;i<total;i++){
+            var ring=Math.floor(i/SPIN_N),k=i%SPIN_N,seg=d/rings,t=Math.min(d-0.05,ring*seg+seg*(k/SPIN_N)+0.02);
+            await new Promise(function(ok,no){var to=setTimeout(function(){no(new Error('The video stopped loading. Try again.'))},8000);v.onseeked=function(){clearTimeout(to);ok()};v.currentTime=t});
+            x.drawImage(v,(i%6)*fw,Math.floor(i/6)*fh,fw,fh);
+          }
+          var blob=await new Promise(function(ok){c.toBlob(ok,'image/jpeg',0.85)});
+          done=true;URL.revokeObjectURL(u);
+          if(!blob)return rej(new Error('Could not make the 360° picture.'));
+          var b=new Uint8Array(await blob.arrayBuffer());if(b[0]!==0xFF||b[1]!==0xD8)return rej(new Error('Could not make the 360° picture.'));
+          res(b);
+        }catch(e){fail((e&&e.message)||'Could not read the video.')}
+      };
+      v.src=u;try{v.load()}catch(e){}
+    });
+  }
+  spinIn.addEventListener('change',async function(){
+    var f=spinIn.files&&spinIn.files[0],id=spinFor,rings=spinRings;spinFor=null;if(!f||!id)return;
+    var it=allItems.filter(function(i){return i.id===id})[0];if(!it){say('That plant is not in the list any more.',true);return}
+    if(f.size>1024*1024*1024){photoSay(id,'That video is too big. Film one slow turn of about 10 seconds.',true);return}
+    photoBusy=true;photoSay(id,'Making the 360° view from your video…');
+    try{
+      var bytes=await spinFrames(f,rings),n=await photoUsed(),num=null,where='';
+      photoSay(id,'Sending the 360° view…');
+      for(var t=0;t<30;t++){n++;if(n>999999)throw new Error('All numbers are used up.');var cand=String(n).padStart(6,'0');var r=await photoPutNamed(cand+' spin '+SPIN_N+'x'+rings+'.jpg',bytes);if(r!=='taken'){num=cand;where=r;break}}
+      if(!num)throw new Error('Could not find a free number. Try again.');
+      it=allItems.filter(function(i){return i.id===id})[0]||it;
+      var list=photoNums('360:'+num+', '+String(it.photos||'').split(/,\s*/).filter(function(t){return t.indexOf('360:')<0}).join(', '));
+      await guard(function(){return ref(id).update({photos:list})});
+      photoSay(id,'✓ 360° view '+num+' saved. It shows on the website within about an hour.');
+    }catch(e){photoSay(id,'The 360° view was not sent: '+((e&&e.message)||String(e)),true)}
+    finally{photoBusy=false;spinIn.value=''}
+  });
 
   /* ---------- start: choose the spreadsheet ---------- */
   var IS_NATIVE=!!window.cactusNative;

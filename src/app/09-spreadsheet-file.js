@@ -1,6 +1,6 @@
   /* ---- spreadsheet file <-> list of items ---- */
   /* a plant's photo numbers: only six-digit numbers are kept, anything else in that cell is dropped */
-  function photoNums(v){var seen=Object.create(null),out=[];(String(v==null?'':v).match(/\b\d{6}\b/g)||[]).forEach(function(n){if(!seen[n]){seen[n]=1;out.push(n)}});return out.slice(0,50).join(', ')}
+  function photoNums(v){var seen=Object.create(null),out=[];(String(v==null?'':v).match(/(?:360:)?\b\d{6}\b/g)||[]).forEach(function(n){var k=n.slice(-6);if(!seen[k]){seen[k]=1;out.push(n)}});return out.slice(0,50).join(', ')}
   var COLS=[['genus','Genus / type'],['name','Name'],['category','Category'],['cost','Cost each'],['price','Sell price'],['qty','In stock'],['reorderAt','Remind at'],['reorderQty','Usual reorder'],['soldQty','Sold so far'],['_pm','Profit from sold'],['_vc','Value at cost'],['_vs','Value at sale'],['_pf','Profit if sold'],['vendor','Vendor'],['soldRev','Sales total (do not edit)'],['soldCost','Cost of sold (do not edit)'],['onOrder','On order'],['id','ID (do not edit)'],['onOrderHow','Order how'],['snoozedQty','Snoozed at'],['example','Example'],['snapSold','Sold (app, do not edit)'],['snapQty','In stock (app, do not edit)'],['photos','Photos']];
   var NVIS=13;function CL(k){for(var i=0;i<COLS.length;i++)if(COLS[i][0]===k)return colL(i);return 'A'}
   function colL(i){var s='';i++;while(i>0){var m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s}

@@ -239,7 +239,7 @@ ipcMain.handle('write', async (e, p, bytes) => {
 });
 
 /* Plant photos for the website go in the Dropbox folder "SP plant photos" and nowhere else.
-   Only JPEG files named with a six-digit number (000001.jpg) can be written, and an existing file is never replaced. */
+   Only JPEG files named with a six-digit number (000001.jpg, or 000001 spin 24x1.jpg for a 360° view) can be written, and an existing file is never replaced. */
 function dropboxRoot() {
   const home = os.homedir(), tries = [];
   for (const f of [path.join(home, '.dropbox', 'info.json'), path.join(process.env.APPDATA || '', 'Dropbox', 'info.json'), path.join(process.env.LOCALAPPDATA || '', 'Dropbox', 'info.json')]) {
@@ -258,7 +258,7 @@ ipcMain.handle('photoList', async (e) => {
 });
 ipcMain.handle('photoSave', async (e, name, bytes) => {
   if (!fromOurPage(e)) throw new Error('Not allowed.');
-  if (typeof name !== 'string' || !/^\d{6}\.jpg$/.test(name)) throw new Error('Bad photo name.');
+  if (typeof name !== 'string' || !/^\d{6}( spin \d{1,2}x[12])?\.jpg$/.test(name)) throw new Error('Bad photo name.');
   if (!(bytes instanceof Uint8Array) || bytes.length < 100 || bytes.length > 25 * 1024 * 1024 || bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) throw new Error('That is not a photo.');
   const dir = photoDir();
   await fs.promises.mkdir(dir, { recursive: true });
